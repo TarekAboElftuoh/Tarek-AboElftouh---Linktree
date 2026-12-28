@@ -51,7 +51,7 @@
   .pin-dialog-actions .btn { flex: 1; }
   .pin-dialog-actions .btn-primary { flex: 1.6; }
 
-  .pin-dialog[data-state="error"] .pin-slot input { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+  .pin-dialog[data-state="error"] .pin-slot input { border-color: var(--danger); outline-color: var(--danger); }
   .pin-dialog[data-state="error"] .pin-slot { animation: pin-refuse 320ms var(--ease); }
 
   /* Locked: the light goes out of the faces and the clock takes the field's place. */

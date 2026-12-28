@@ -53,9 +53,11 @@
   }
 
   @media (min-width: 1200px) {
+    /* The wall stops growing at 900px, so on a taller screen the page stands nearer the middle. */
+    body { padding-block-start: max(0px, (100svh - 1040px) * 0.45); }
     .wall {
-      grid-template-columns: 452fr 272fr 396fr;
-      block-size: clamp(680px, 100svh - 80px, 1040px);
+      grid-template-columns: 438fr 314fr 368fr;
+      block-size: clamp(680px, 100svh - 80px, 900px);
       margin-block-start: 8px;
       padding-block-end: 60px;
     }
@@ -63,7 +65,7 @@
     .wall:has(.cluster-follow[hidden]):has(.cluster-play[hidden]) { grid-template-columns: minmax(0, 1fr); }
     .wall:has(.cluster-follow[hidden]) .cluster-message,
     .wall:has(.cluster-message[hidden]) .cluster-follow { grid-column: auto; }
-    .wall:has([data-dense]) { block-size: auto; min-block-size: clamp(680px, 100svh - 80px, 1040px); }
+    .wall:has([data-dense]) { block-size: auto; min-block-size: clamp(680px, 100svh - 80px, 900px); }
     .entrance { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); min-inline-size: 0; }
     .sign { grid-column: auto; padding-block: 0 24px; }
     .inscription { max-inline-size: 40ch; }

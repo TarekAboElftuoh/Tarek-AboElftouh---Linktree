@@ -69,10 +69,10 @@
   }
 
   @media (min-width: 1200px) {
-    [data-group="message"][data-count="3"] { grid-template: "lead side" minmax(0, 1fr) "slit slit" 104px / 1.42fr 1fr; }
+    [data-group="message"][data-count="3"] { grid-template: "lead side" minmax(0, 1fr) "slit slit" minmax(104px, 0.24fr) / 1.34fr 1fr; }
     [data-group="message"][data-count="2"] { grid-template: "lead" minmax(0, 1fr) "slit" 104px / 1fr; }
     [data-group="message"][data-count="1"] { grid-template: "lead" minmax(0, 1fr) / 1fr; }
-    [data-group="follow"][data-count="3"] { grid-template: "lead lead" minmax(0, 1.3fr) "side end" minmax(0, 1fr) / 1fr 1.12fr; }
+    [data-group="follow"][data-count="3"] { grid-template: "lead lead" minmax(0, 1.3fr) "side end" minmax(0, 1fr) / 1.14fr 1fr; }
     [data-group="follow"][data-count="2"] { grid-template: "lead" minmax(0, 1.3fr) "end" minmax(0, 1fr) / 1fr; }
     [data-group="follow"][data-count="1"] { grid-template: "lead" minmax(0, 1fr) / 1fr; }
 

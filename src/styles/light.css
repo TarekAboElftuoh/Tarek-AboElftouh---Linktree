@@ -27,7 +27,7 @@
     --lit-over: #0f4d46; --lit-over-low: #0b463f;
   }
   [data-level="3"] { --ink-2: var(--text); --carve: #a6ebdf; --carve-deep: #6fcabb; --lip: #e6fffb; --cut-edge: #00231e; }
-  [data-level="2"] { --ink-2: var(--text); --carve: #8fd0c6; --carve-deep: #479488; --lip: #c4efe8; --cut-edge: #001f1b; }
+  [data-level="2"] { --ink-2: var(--text); --carve: #8fd0c6; --carve-deep: #72c4b6; --lip: #c4efe8; --cut-edge: #001f1b; }
   [data-level="1"] { --ink-2: #bdd0cd; --carve: #6fa39b; --carve-deep: #37665f; --lip: #a5cfc8; --cut-edge: #010b0a; }
 
   /* A lamp comes up quicker than it dies away. The visitor's own lamp stays instant. */
@@ -62,8 +62,8 @@
   .face::after { --back-top: #142225; --back-low: #1c2e31; --soffit: #22363a; --jamb: #3a5558; --sill: #5c7a7c; --arris: #9db5b5; --shade: rgb(0 0 0 / 0.25); --grain: url('/grain.png'); }
   [data-level]:not([data-level="0"]) .face::after { --back-top: var(--lit-over); --back-low: var(--lit-over-low); }
 
-  /* The first way to message Tarek keeps a lit threshold. */
-  .cluster-message [data-slot="lead"] .face-bottom, .cluster-message [data-slot="lead"] .face-bottom::after { --sill: #00c4aa; --arris: var(--accent); --far: 30%; }
+  /* The first way to message Tarek is stone at rest and lights its threshold when touched. */
+  .cluster-message [data-slot="lead"] .face-bottom::after { --sill: #00c4aa; --arris: var(--accent); --far: 30%; }
 
   /* Nothing to open, so nothing invites a press. */
   [data-blind] { --ink: var(--text-2); --carve: #4f6769; --lip: #7f9896; }

@@ -1,4 +1,4 @@
-/* The nameplate: a name, a ledge of the same stone as the rooms, and on phones one live line. */
+/* The nameplate: a name, a ledge of the same stone as the rooms, and on phones one line while something is live. */
 @layer sign {
   /*
    * The header mark: the shapes and motion of public/brand-mark-animated.svg, cut by this 14-unit box.
@@ -65,11 +65,14 @@
   .live-words[data-fresh] { opacity: 0; transform: translateY(6px); transition: none; }
   .live-line:is([data-level="2"], [data-level="3"]) { color: var(--text); }
   .live-line[data-level="3"] svg { color: var(--accent); }
-  .live-line[data-empty] { visibility: hidden; }
+  /* Only something live is worth a line. Its 44px stay, so an answer never moves the page. */
+  .live-line:is([data-empty], [data-level="0"]) { visibility: hidden; }
   .live-line:active { transform: scale(0.98); }
 
   @media (max-width: 719px) {
-    .sign { padding-block: 10px 14px; }
+    .sign { padding-block: 10px 4px; }
+    [data-reordering] .sign { padding-block-end: 14px; }
+    .ledge { margin-block-start: 14px; }
   }
   @media (min-width: 720px) {
     .sign { padding-block-end: 0; }

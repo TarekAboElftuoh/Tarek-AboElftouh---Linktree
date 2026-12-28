@@ -74,7 +74,7 @@
 
   :is([data-slot="side"], [data-slot="end"]) .glyph { inline-size: clamp(28px, min(34cqi, 20cqb), 56px); block-size: clamp(28px, min(34cqi, 20cqb), 56px); }
 
-  [data-slot="mid"] .glyph { inline-size: 40px; block-size: 40px; }
+  [data-slot="mid"] .glyph { inline-size: clamp(40px, min(22cqi, 25cqb), 96px); block-size: clamp(40px, min(22cqi, 25cqb), 96px); }
   [data-slot="mid"] .name { font-size: 1.5rem; font-stretch: 108%; letter-spacing: -0.01em; }
   [data-slot="mid"] .plate { grid-template: 1fr auto / minmax(0, 1fr) fit-content(56%); column-gap: 16px; align-items: end; }
   [data-slot="mid"] .status { grid-area: 1 / 2 / 3 / 3; justify-self: end; grid-template-columns: 12px auto; }
@@ -163,5 +163,18 @@
 
   @media (min-width: 1200px) {
     [data-slot="lead"], [data-slot="mid"], [data-slot="slit"] { --pad: 20px; }
+    /* Narrow rooms keep their 16px sides, but stand on the same line as their neighbours. */
+    :is([data-slot="side"], [data-slot="end"]) .door { padding-block: calc(var(--pt) + 20px) calc(var(--pb) + 20px); }
+    /* Two neighbours, one voice: these handles narrow with the page, never one by one. */
+    .cluster-follow :is([data-slot="side"], [data-slot="end"]) {
+      .name { font-stretch: 92%; }
+      .handle { font-size: 0.9375rem; font-stretch: 76%; }
+    }
+  }
+  @media (min-width: 1280px) {
+    .cluster-follow :is([data-slot="side"], [data-slot="end"]) .handle { font-stretch: 82%; }
+  }
+  @media (min-width: 1440px) {
+    .cluster-follow :is([data-slot="side"], [data-slot="end"]) .handle { font-stretch: 100%; }
   }
 }
