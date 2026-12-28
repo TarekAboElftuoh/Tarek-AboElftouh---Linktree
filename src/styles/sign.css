@@ -1,0 +1,87 @@
+/* The nameplate: a name, a ledge of the same stone as the rooms, and on phones one live line. */
+@layer sign {
+  /*
+   * The header mark: the shapes and motion of public/brand-mark-animated.svg, cut by this 14-unit box.
+   * Stone when Discord and Steam are offline. When either is live, light opens across the lintel until it lies
+   * flush with the bevel, then falls to the threshold and makes the T while daylight leaves the jambs. Going dark
+   * plays the same curves backwards at two thirds of the time.
+   */
+  .mark-glyph { inline-size: 28px; block-size: 28px; }
+  .mark-shade { fill: var(--control-edge); }
+  .mark-day { fill: var(--text-2); }
+  .mark-across, .mark-fall { fill: var(--mark-light); }
+  .mark-across { transform: scaleX(0); transform-box: fill-box; transform-origin: center; }
+  .mark-fall { transform: translateY(-16px); }
+  .mark-across { transition: transform 410ms cubic-bezier(0.25, 0.15, 0.5, 1) 840ms; }
+  .mark-fall, .mark-day { transition: transform 920ms cubic-bezier(0.6, 0, 0.75, 0.8); }
+  .mark-stone { transition: transform 0s; }
+
+  [data-brand-online] {
+    .mark-across { transform: none; transition: transform 620ms cubic-bezier(0.5, 0, 0.75, 0.85); }
+    .mark-fall { transform: none; }
+    .mark-day { transform: translateY(16px); }
+    .mark-fall, .mark-day { transition: transform 1390ms cubic-bezier(0.25, 0.2, 0.4, 1) 500ms; }
+    /* Covered by light, the lintel's stone steps out so it cannot fringe the edge. */
+    .mark-stone { transform: translateY(-16px); transition-delay: 620ms; }
+  }
+
+  .sign h1 { font-weight: 500; font-stretch: 108%; letter-spacing: -0.022em; }
+
+  /* The ledge is a sill seen by the same eye: its ends run back toward the wall. */
+  .ledge {
+    position: relative;
+    display: block;
+    block-size: 6px;
+    background: linear-gradient(to top, var(--arris) 1px, var(--sill) 1px, color-mix(in srgb, var(--sill), #000 48%));
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 100%, 0 100%);
+  }
+  /* Teal reaches the stone only while a room is lit. The rooms and the line say it in words. */
+  .ledge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #00a18c 1px, #006e60 1px, #003f37);
+    opacity: 0;
+    transition: opacity 480ms var(--ease);
+  }
+  [data-tier="2"] .ledge::after { opacity: 0.55; }
+  [data-tier="3"] .ledge::after { opacity: 1; }
+
+  .live-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 44px;
+    margin-block-start: 2px;
+    color: var(--text-2);
+    text-align: start;
+    touch-action: manipulation;
+    transition: transform var(--fast) var(--ease);
+  }
+  .live-line svg { flex: none; inline-size: 12px; block-size: 12px; }
+  .live-words { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 180ms var(--ease), transform 180ms var(--ease); }
+  .live-words[data-fresh] { opacity: 0; transform: translateY(6px); transition: none; }
+  .live-line:is([data-level="2"], [data-level="3"]) { color: var(--text); }
+  .live-line[data-level="3"] svg { color: var(--accent); }
+  .live-line[data-empty] { visibility: hidden; }
+  .live-line:active { transform: scale(0.98); }
+
+  @media (max-width: 719px) {
+    .sign { padding-block: 10px 14px; }
+  }
+  @media (min-width: 720px) {
+    .sign { padding-block-end: 0; }
+    .live-line { display: none; }
+    .ledge { margin-block-start: 18px; }
+  }
+  /* In the left column the shared eye stands to the right, so only the near end runs back. */
+  @media (min-width: 1200px) {
+    .sign { padding-block-end: 22px; }
+    .ledge { block-size: 7px; margin-block-start: 16px; clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%); }
+    [dir="rtl"] .ledge { transform: scaleX(-1); }
+  }
+
+  [data-reordering] .live-line { display: none; }
+}

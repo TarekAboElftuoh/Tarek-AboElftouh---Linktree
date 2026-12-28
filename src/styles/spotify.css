@@ -1,0 +1,75 @@
+/*
+ * One room, four characters. data-spotify-mode sits on .wall and holds what Tarek picked.
+ *   always   a permanent slit: a blind niche in silence, cover and song while playing
+ *   auto     a sleeve that exists only while a song plays, its cover filling the back wall
+ *   compact  a thin groove on one line, playing or not
+ *   hidden   no room at all
+ */
+@layer spotify {
+  [data-id="spotify"] :is(.name, .told) { -webkit-line-clamp: 1; }
+
+  .art {
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+    object-fit: cover;
+    background: var(--carve);
+    outline: 1px solid rgb(255 255 255 / 0.12);
+    outline-offset: -1px;
+  }
+
+  /* The song runs along the sill. Script sets --progress from 0 to 1 on .track-fill. */
+  .track {
+    --from: var(--start);
+    position: absolute;
+    inset-inline: var(--from) var(--end);
+    inset-block-end: var(--pb);
+    block-size: 4px;
+    background: rgb(0 0 0 / 0.35);
+  }
+  .track-fill { display: block; block-size: 100%; background: var(--ink); transform: scaleX(var(--progress, 0)); transform-origin: left; }
+  [dir="rtl"] .track-fill { transform-origin: right; }
+
+  /* Between songs the old one dims, then the next comes up in the same place. */
+  [data-id="spotify"] :is(.art, .plate, .track) { transition: opacity 320ms var(--ease); }
+  [data-id="spotify"][data-turning] :is(.art, .plate, .track) { opacity: 0; transition: opacity 150ms ease; }
+
+  @container (max-width: 260px) {
+    .art { inline-size: 40px; block-size: 40px; }
+  }
+
+  /* Auto: the cover is flush with the soffit, the sill and the near jamb. */
+  @container (min-width: 261px) {
+    [data-spotify-mode="auto"] .door:has(.art) { padding-inline-start: var(--start); }
+    [data-spotify-mode="auto"] .art { --side: calc(100cqb - var(--pt) - var(--pb)); inline-size: var(--side); block-size: var(--side); outline: 0; }
+    [data-spotify-mode="auto"] .art ~ .track { --from: calc(var(--start) + 100cqb - var(--pt) - var(--pb)); }
+  }
+
+  /* Compact: PlayStation shares this row on wide screens, so it turns shallow as well. */
+  [data-spotify-mode="compact"] [data-group="play"] { --slit: 64px; }
+  [data-spotify-mode="compact"] [data-id="spotify"] { --depth: 0.3; --pad: 8px; --pt: var(--ft); --pb: var(--fb); }
+  [data-spotify-mode="compact"] [data-id="spotify"] .door { gap: 12px; padding-inline: calc(var(--start) + 16px) calc(var(--end) + 16px); }
+  [data-spotify-mode="compact"] [data-id="spotify"] .glyph { inline-size: 24px; block-size: 24px; }
+  [data-spotify-mode="compact"] .art { inline-size: 32px; block-size: 32px; }
+  [data-spotify-mode="compact"] [data-id="spotify"] .plate { display: flex; align-items: baseline; gap: 10px; }
+  [data-spotify-mode="compact"] [data-id="spotify"] .name { flex: 0 1 auto; font-size: 1rem; }
+  [data-spotify-mode="compact"] [data-id="spotify"] .handle { flex: 1 1 0; min-inline-size: 30%; }
+  [data-spotify-mode="compact"] .track { --from: var(--fl); inset-inline-end: var(--fr); block-size: 2px; }
+  [dir="rtl"] [data-spotify-mode="compact"] .track { --from: var(--fr); inset-inline-end: var(--fl); }
+
+  @media (min-width: 720px) {
+    [data-spotify-mode="compact"] [data-low="both"]:not([data-dense]) [data-slot="annex"] { --depth: 0.3; --pad: 4px; --pt: var(--ft); --pb: var(--fb); }
+    [data-spotify-mode="compact"] [data-low="both"]:not([data-dense]) [data-slot="annex"] .name { -webkit-line-clamp: 1; }
+  }
+  @media (min-width: 1200px) {
+    [data-spotify-mode="compact"] [data-id="spotify"] .door { padding-inline: calc(var(--start) + 20px) calc(var(--end) + 20px); }
+  }
+
+  /* Half a thin row has room for the song only; the door's label still names the artist. */
+  @container (max-width: 260px) {
+    [data-spotify-mode="compact"] [data-id="spotify"]:not([data-blind]) .handle { display: none; }
+  }
+
+  /* Script hides the room too, so the slots close up. This only guards a late script. */
+  [data-spotify-mode="hidden"] [data-id="spotify"] { display: none; }
+}

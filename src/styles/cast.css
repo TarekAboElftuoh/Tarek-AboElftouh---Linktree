@@ -1,0 +1,23 @@
+/*
+ * One beam. The brightest playing room lets its light out over the sill, at an angle, onto the
+ * wall below. It has edges like real light through an opening, stays near 10% and is gone
+ * before the wall ends, so it never adds to the page's height.
+ */
+@layer cast {
+  .room::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    block-size: 84px;
+    background: linear-gradient(rgb(0 245 212 / 0.13), rgb(0 245 212 / 0.05) 45%, transparent);
+    clip-path: polygon(7% 0, 100% 0, 88% 100%, 0 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 640ms var(--ease);
+  }
+  .room[data-beam]::before { opacity: 1; }
+
+  @media (min-width: 1200px) { .room::before { block-size: 58px; } }
+}

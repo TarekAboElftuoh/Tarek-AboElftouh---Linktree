@@ -1,0 +1,90 @@
+@layer slots {
+  /*
+   * Geometry belongs to slots, never to platforms. The visible links of a group are poured
+   * into these positions, and each group has a layout for every count it can hold.
+   */
+  .rooms { display: grid; gap: var(--pier); min-inline-size: 0; }
+  [data-slot="lead"] { grid-area: lead; }
+  [data-slot="side"] { grid-area: side; }
+  [data-slot="end"] { grid-area: end; }
+  [data-slot="mid"] { grid-area: mid; }
+  [data-slot="slit"] { grid-area: slit; }
+  [data-slot="annex"] { grid-area: annex; }
+
+  [data-group="message"][data-count="3"] { grid-template: "lead side" 192px "slit slit" 88px / 1.28fr 1fr; }
+  [data-group="message"][data-count="2"] { grid-template: "lead" 168px "slit" 88px / 1fr; }
+  [data-group="message"][data-count="1"] { grid-template: "lead" 168px / 1fr; }
+
+  [data-group="follow"][data-count="3"] { grid-template: "lead side" 144px "lead end" 144px / 1fr 1.28fr; }
+  [data-group="follow"][data-count="2"] { grid-template: "lead end" 192px / 1.28fr 1fr; }
+  [data-group="follow"][data-count="1"] { grid-template: "lead" 168px / 1fr; }
+
+  /*
+   * Play ends in a low row for Spotify and PlayStation. data-low says who is in it: both,
+   * one or none. On a phone PlayStation is the page's last row, so nothing below it moves.
+   */
+  [data-group="play"] { --lead: 252px; --mid: 160px; --low: 96px; --slit: var(--low); grid-template-columns: 1fr; }
+  [data-group="play"][data-count="2"][data-low="none"] { grid-template: "lead" var(--lead) "mid" var(--mid); }
+  [data-group="play"][data-count="2"][data-low="one"] { grid-template: "lead" var(--lead) "mid" var(--mid) "slit" var(--slit); }
+  [data-group="play"][data-count="2"][data-low="both"] { grid-template: "lead" var(--lead) "mid" var(--mid) "slit" var(--slit) "annex" var(--low); }
+  [data-group="play"][data-count="1"][data-low="none"] { grid-template: "lead" var(--lead); }
+  [data-group="play"][data-count="1"][data-low="one"] { grid-template: "lead" var(--lead) "slit" var(--slit); }
+  [data-group="play"][data-count="1"][data-low="both"] { grid-template: "lead" var(--lead) "slit" var(--slit) "annex" var(--low); }
+  [data-group="play"][data-count="0"][data-low="one"] { grid-template: "slit" var(--slit); }
+  [data-group="play"][data-count="0"][data-low="both"] { grid-template: "slit" var(--slit) "annex" var(--low); }
+
+  /*
+   * Dense: the Vault can move any link to any group, so a group may outgrow its drawing.
+   * The first link keeps the lead and every later one becomes a full-width row.
+   */
+  .rooms[data-group][data-dense] { --row: 88px; grid-template: "lead" 168px / minmax(0, 1fr); grid-auto-rows: var(--row); align-content: start; }
+  .rooms[data-group="play"][data-dense] { grid-template-rows: 224px; }
+  .rooms[data-dense] > .room:not([data-slot="lead"]) { grid-area: auto; }
+
+  @media (min-width: 720px) {
+    [data-group="message"][data-count="3"] { grid-template-rows: 240px 104px; }
+    [data-group="message"][data-count="2"] { grid-template-rows: 240px 104px; }
+    [data-group="follow"][data-count="3"] { grid-template-rows: 172px 172px; }
+    [data-group="message"][data-count="1"], [data-group="follow"][data-count="2"], [data-group="follow"][data-count="1"] { grid-template-rows: 354px; }
+
+    .rooms[data-group][data-dense] { --row: 96px; grid-template-rows: 240px; }
+
+    /* Here PlayStation is cut out of the slit's empty end instead. */
+    [data-group="play"] { --lead: 232px; --low: 104px; --split: 1.4fr 1fr; }
+    [data-group="play"][data-count="2"][data-low="none"] { grid-template: "lead mid" var(--lead) / var(--split); }
+    [data-group="play"][data-count="2"][data-low="one"] { grid-template: "lead mid" var(--lead) "slit slit" var(--slit) / var(--split); }
+    [data-group="play"][data-count="2"][data-low="both"] { grid-template: "lead mid" var(--lead) "slit annex" var(--slit) / var(--split); }
+    [data-group="play"][data-count="1"][data-low="both"] { grid-template: "lead lead" var(--lead) "slit annex" var(--slit) / var(--split); }
+    [data-group="play"][data-count="0"][data-low="both"] { grid-template: "slit annex" var(--slit) / var(--split); }
+  }
+
+  /* At full width a crowded group stands in pairs under its lead; an odd last room spans both. */
+  @media (min-width: 720px) and (max-width: 1199px) {
+    :root:not([data-reordering]) .rooms:is([data-group="message"], [data-group="follow"])[data-dense] {
+      grid-template: "lead lead" 240px / minmax(0, 1fr) minmax(0, 1fr);
+      grid-auto-rows: var(--row);
+    }
+    :root:not([data-reordering]) .rooms:is([data-group="message"], [data-group="follow"])[data-dense]
+      > .room:nth-child(even of .room:not([hidden])):nth-last-child(1 of .room:not([hidden])) { grid-column: 1 / -1; }
+  }
+
+  @media (min-width: 1200px) {
+    [data-group="message"][data-count="3"] { grid-template: "lead side" minmax(0, 1fr) "slit slit" 104px / 1.42fr 1fr; }
+    [data-group="message"][data-count="2"] { grid-template: "lead" minmax(0, 1fr) "slit" 104px / 1fr; }
+    [data-group="message"][data-count="1"] { grid-template: "lead" minmax(0, 1fr) / 1fr; }
+    [data-group="follow"][data-count="3"] { grid-template: "lead lead" minmax(0, 1.3fr) "side end" minmax(0, 1fr) / 1fr 1.12fr; }
+    [data-group="follow"][data-count="2"] { grid-template: "lead" minmax(0, 1.3fr) "end" minmax(0, 1fr) / 1fr; }
+    [data-group="follow"][data-count="1"] { grid-template: "lead" minmax(0, 1fr) / 1fr; }
+
+    [data-group="play"] { --lead: minmax(0, 1.2fr); --mid: minmax(0, 1fr); --split: 1.12fr 1fr; }
+    [data-group="play"][data-count="0"] { --low: minmax(0, 1fr); }
+    [data-group="play"][data-count="2"][data-low="none"] { grid-template: "lead" var(--lead) "mid" var(--mid) / 1fr; }
+    [data-group="play"][data-count="2"][data-low="one"] { grid-template: "lead" var(--lead) "mid" var(--mid) "slit" var(--slit) / 1fr; }
+    [data-group="play"][data-count="2"][data-low="both"] { grid-template: "lead lead" var(--lead) "mid mid" var(--mid) "slit annex" var(--slit) / var(--split); }
+
+    .rooms[data-group][data-dense] { grid-template: "lead" minmax(240px, 1fr) / minmax(0, 1fr); align-content: stretch; }
+    /* A crowded group makes the wall tall; its neighbours keep their drawn proportions. */
+    .wall:has([data-dense]) .rooms:not([data-dense]) { max-block-size: 720px; }
+    .wall:has([data-dense]) .rooms[data-count="0"] { max-block-size: 200px; }
+  }
+}

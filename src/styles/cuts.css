@@ -1,0 +1,84 @@
+@layer cuts {
+  /*
+   * An opening: back wall, four graded inner faces and the shade under the soffit.
+   * perspective.ts sets --t --r --b --l, the resting width of each face, from one shared
+   * eye point, and --eye, where that eye stands in front of this room.
+   */
+  .room {
+    --t: 6px; --r: 6px; --b: 10px; --l: 6px;
+    --depth: 1;
+    --ft: calc(var(--t) * var(--depth));
+    --fr: calc(var(--r) * var(--depth));
+    --fb: calc(var(--b) * var(--depth));
+    --fl: calc(var(--l) * var(--depth));
+    --start: var(--l);
+    --end: var(--r);
+    /* Text is set off the full depth, so a room that turns blind never moves its words. */
+    --pt: var(--t);
+    --pb: var(--b);
+    position: relative;
+    min-inline-size: 0;
+    container-type: size;
+  }
+  [dir="rtl"] .room { --start: var(--r); --end: var(--l); }
+
+  /* A blind window: the wall is only dented, because there is nowhere to go. */
+  .room[data-blind] { --depth: 0.3; }
+
+  /* A taller wall is seen from further back: shallower cuts, and words follow the faces. */
+  .wall:has([data-dense]) .room { --depth: 0.4; --pt: var(--ft); --pb: var(--fb); --start: var(--fl); --end: var(--fr); }
+  [dir="rtl"] .wall:has([data-dense]) .room { --start: var(--fr); --end: var(--fl); }
+
+  .cut { position: absolute; inset: 0; pointer-events: none; }
+
+  /*
+   * The hollow behind the opening is a real box with five faces, seen from one fixed eye. Never fade .hollow: opacity would flatten it, so
+   * each face fades its own paint instead.
+   */
+  .well { overflow: hidden; background: var(--obsidian); perspective: var(--distance, 1000px); perspective-origin: var(--eye, 50% 50%); }
+  .hollow {
+    --f: calc(var(--face, 0.09) * var(--depth));
+    --deep: calc(var(--distance, 1000px) * var(--f) / (1 - var(--f)));
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+
+  .face {
+    /* Without a light inside, a face darkens as it runs away from us. */
+    --near: 0%;
+    --far: 48%;
+    --shade: rgb(0 0 0 / 0.5);
+    position: absolute;
+  }
+  .face::before, .face::after { content: ""; }
+  .face::before, .face::after, .was { position: absolute; inset: 0; }
+
+  .face-back { inset: 0; transform: translateZ(calc(var(--deep) * -1)); }
+  .face-top, .face-bottom { inset-inline: 0; block-size: var(--deep); }
+  .face-left, .face-right { inset-block: 0; inline-size: var(--deep); }
+  .face-top { inset-block-start: 0; transform-origin: 50% 0; transform: rotateX(-90deg); }
+  .face-bottom { inset-block-end: 0; transform-origin: 50% 100%; transform: rotateX(90deg); }
+  .face-left { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); }
+  .face-right { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+
+  /* Every face paints four times: dark, lit, the light that is leaving, and the lamp. */
+  .face-back, .face-back::before, .face-back::after, .face-back > .was {
+    background:
+      var(--grain, none),
+      linear-gradient(var(--shade), transparent) top / 100% 44px no-repeat,
+      linear-gradient(var(--back-top), var(--back-low));
+  }
+  .face-top, .face-top::before, .face-top::after, .face-top > .was {
+    background: linear-gradient(color-mix(in srgb, var(--soffit), #000 var(--near)), color-mix(in srgb, var(--soffit), #000 var(--far)));
+  }
+  .face-bottom, .face-bottom::before, .face-bottom::after, .face-bottom > .was {
+    background: linear-gradient(to top, var(--arris) 2px, color-mix(in srgb, var(--sill), #000 var(--near)) 2px, color-mix(in srgb, var(--sill), #000 var(--far)));
+  }
+  .face-left, .face-left::before, .face-left::after, .face-left > .was {
+    background: linear-gradient(to right, color-mix(in srgb, var(--jamb), #000 var(--near)), color-mix(in srgb, var(--jamb), #000 var(--far)));
+  }
+  .face-right, .face-right::before, .face-right::after, .face-right > .was {
+    background: linear-gradient(to left, color-mix(in srgb, var(--jamb), #000 var(--near)), color-mix(in srgb, var(--jamb), #000 var(--far)));
+  }
+}

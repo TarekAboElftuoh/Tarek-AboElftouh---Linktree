@@ -1,0 +1,86 @@
+@layer controls {
+  .mark, .quiet {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    touch-action: manipulation;
+    transition: color var(--fast) ease, transform var(--fast) var(--ease);
+  }
+  .mark { gap: 10px; font-weight: 600; font-stretch: 108%; }
+
+  .lintel-actions { display: flex; align-items: center; gap: 8px; }
+  .quiet { justify-content: center; min-inline-size: 44px; padding-inline: 12px; color: var(--text-2); }
+  .quiet-framed { position: relative; gap: 8px; padding-inline: 14px 16px; color: var(--text); }
+  .quiet-framed::before { content: ""; position: absolute; inset: 4px 0; border: 1px solid var(--control-edge); }
+  .quiet svg { inline-size: 16px; block-size: 16px; }
+  .quiet .swap > * { display: inline-flex; align-items: center; justify-content: center; gap: 8px; align-self: center; }
+  .quiet-framed::before { transition: border-color var(--fast) ease; }
+  .quiet:active, .mark:active { transform: scale(0.96); }
+
+  /* While Twitch is live, one low opening under the name leads to the stream. */
+  .beam {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    block-size: 52px;
+    padding-inline-start: 16px;
+    background: linear-gradient(var(--lit-top), var(--lit-low));
+    box-shadow: inset 0 4px 0 var(--lit-soffit), inset 0 -1px 0 var(--lit-sill);
+    color: var(--ink);
+    font-weight: 600;
+    line-height: 1.2;
+    transition: transform var(--fast) var(--ease);
+  }
+  .beam svg { flex: none; inline-size: 20px; block-size: 20px; }
+  .beam:active { transform: scale(0.98); }
+  .beam:focus-visible { outline-offset: 2px; }
+  .beam-word, .beam-act { flex: none; }
+  .beam-title {
+    display: -webkit-box;
+    min-inline-size: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .beam-act {
+    margin-inline-start: auto;
+    padding-inline: 16px;
+    border-inline-start: 1px solid var(--carve);
+    line-height: 28px;
+    text-underline-offset: 3px;
+  }
+
+  .room { scroll-margin-block: 80px; }
+
+  .toast {
+    position: fixed;
+    z-index: var(--z-toast);
+    inset-block-end: 72px;
+    inset-inline: 16px;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - 32px);
+    margin-inline: auto;
+    padding: 12px 18px;
+    background: var(--text);
+    color: var(--text-lit);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity var(--fast) ease, transform 200ms var(--ease);
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  @media (max-width: 359px) { .lintel-actions { gap: 0; } .quiet { padding-inline: 8px; } }
+
+  @media (hover: hover) and (pointer: fine) {
+    .quiet:hover { color: var(--text); }
+    .quiet-framed:hover::before { border-color: var(--text-2); }
+    .beam:hover { background: var(--lit-over); }
+    .beam:hover .beam-act { text-decoration: underline; }
+  }
+}

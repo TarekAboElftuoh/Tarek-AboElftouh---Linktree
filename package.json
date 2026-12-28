@@ -1,0 +1,48 @@
+{
+  "name": "tarek-aboelftouh-linktree",
+  "version": "3.0.0",
+  "description": "Verified personal cyber link portal of Tarek AboElftouh (ta13) with live Discord presence, Steam gaming telemetry, and Spotify broadcast.",
+  "homepage": "https://ta13.online",
+  "author": {
+    "name": "Tarek AboElftouh",
+    "url": "https://ta13.online"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TarekAboElftuoh/Tarek-AboElftouh---Linktree.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TarekAboElftuoh/Tarek-AboElftouh---Linktree/issues"
+  },
+  "keywords": [
+    "tarek-aboelftouh",
+    "tarek abo elftouh",
+    "طارق ابوالفتوح",
+    "ta13",
+    "ta13-online",
+    "developer",
+    "linktree",
+    "cyberpunk",
+    "telemetry"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "lint:design": "node scripts/sloplint.js",
+    "audit": "node scripts/sloplint.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT"
+}

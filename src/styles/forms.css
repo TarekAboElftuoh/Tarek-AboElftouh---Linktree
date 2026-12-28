@@ -1,0 +1,121 @@
+/* Controls for the Vault, the PIN dialog and reorder mode. A light face is the one to press. */
+@layer forms {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-inline-size: var(--touch);
+    min-block-size: var(--touch);
+    padding-inline: 16px;
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.2;
+    touch-action: manipulation;
+    transition: background-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease);
+  }
+  .btn svg { flex: none; inline-size: 18px; block-size: 18px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--text); box-shadow: none; color: var(--text-lit); font-weight: 600; }
+  .btn-plain { box-shadow: none; color: var(--text-2); }
+  .btn:is(:disabled, [aria-disabled="true"], [aria-busy="true"]) { background: var(--soffit); box-shadow: none; color: var(--text-2); cursor: default; transform: none; }
+
+  /* First press asks, second press acts. The words change with the color. */
+  .btn[data-confirm] { background: var(--danger); box-shadow: none; color: var(--text-lit); font-weight: 600; }
+
+  .field { display: grid; gap: 6px; min-inline-size: 0; }
+  .field-label { display: flex; justify-content: space-between; gap: 12px; color: var(--text-2); }
+  legend.field-label { padding: 0; margin-block-end: 6px; }
+  .field-count { font-variant-numeric: tabular-nums; }
+
+  /* Fields are sunk below the panel. 16px text keeps iOS from zooming the page. */
+  .field :is(input, textarea), .menu select {
+    inline-size: 100%;
+    min-block-size: var(--touch);
+    padding: 10px 12px;
+    border: 1px solid var(--control-edge);
+    background: var(--obsidian);
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.35;
+    caret-color: var(--accent);
+  }
+  .field textarea { resize: none; field-sizing: content; min-block-size: 68px; }
+  .field ::placeholder { color: var(--text-2); opacity: 1; }
+  .field [aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+  .field-error { color: var(--danger); }
+  .field-error:empty { display: none; }
+  :is(.field, .menu) :focus-visible { outline-offset: 0; }
+
+  /* English words, handles and links keep their own order in RTL; the panel decides the edge. */
+  :is(.row-name, .row-handle, .field-error, .vault-note, .bench-note, .pin-status, .field input, .field textarea) { unicode-bidi: plaintext; text-align: left; }
+  [dir="rtl"] :is(.row-name, .row-handle, .field-error, .vault-note, .bench-note, .pin-status, .field input, .field textarea) { text-align: right; }
+
+  /* A native select, so phones open their own picker. */
+  .menu { position: relative; display: block; min-inline-size: 0; }
+  .menu select { appearance: none; padding-block: 0; padding-inline: 10px 30px; text-overflow: ellipsis; cursor: pointer; }
+  .menu option { background: var(--soffit); color: var(--text); }
+  .menu svg { position: absolute; inset-block-start: calc(50% - 7px); inset-inline-end: 9px; inline-size: 14px; block-size: 14px; color: var(--text-2); pointer-events: none; }
+
+  /* A shutter: open and light with its block at the end, or closed and hollow. */
+  .ios-switch { position: relative; display: block; flex: none; inline-size: 52px; block-size: var(--touch); }
+  .ios-switch input { position: absolute; z-index: 1; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; }
+  .ios-slider {
+    position: absolute;
+    inset: 9px 0;
+    box-shadow: inset 0 0 0 1px var(--control-edge);
+    transition: background-color var(--fast) ease;
+  }
+  .ios-slider::before {
+    content: "";
+    position: absolute;
+    inset-block: 5px;
+    inset-inline-start: 5px;
+    inline-size: 16px;
+    background: var(--text-2);
+    transition: transform var(--fast) var(--ease), background-color var(--fast) ease;
+  }
+  .ios-switch :checked + .ios-slider { background: var(--text); box-shadow: none; }
+  .ios-switch :checked + .ios-slider::before { background: var(--obsidian); transform: translateX(26px); }
+  [dir="rtl"] .ios-switch :checked + .ios-slider::before { transform: translateX(-26px); }
+  .ios-switch :focus-visible + .ios-slider { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .ios-switch :disabled + .ios-slider { opacity: 0.5; }
+
+  /* One of a few: used for a link's group. */
+  .choice { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); box-shadow: inset 0 0 0 1px var(--control-edge); }
+  .choice label { position: relative; display: grid; place-items: center; min-block-size: var(--touch); padding-inline: 6px; color: var(--text-2); font-size: 1rem; cursor: pointer; }
+  .choice input, .mode input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; }
+  .choice label:has(:checked) { background: var(--text); color: var(--text-lit); font-weight: 600; }
+  :is(.choice label, .mode):has(:focus-visible) { z-index: 1; outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Spotify's four modes, each drawn as the opening it makes in the wall. */
+  .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mode { position: relative; display: grid; align-content: start; gap: 2px; padding: 10px; box-shadow: inset 0 0 0 1px var(--control-edge); color: var(--text-2); cursor: pointer; }
+  .mode:has(:checked) { box-shadow: inset 0 0 0 2px var(--text); }
+  .mode b { font-size: 1rem; }
+  .mode-view {
+    --bar: var(--sill);
+    display: block;
+    block-size: 48px;
+    margin-block-end: 8px;
+    background: linear-gradient(var(--jamb), var(--jamb)) top / 100% 18px no-repeat, var(--obsidian);
+    position: relative;
+  }
+  .mode-view::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 0; block-size: 26px; background: var(--bar); }
+  .mode-view::after { content: ""; position: absolute; inset-inline-start: 6px; inset-block-end: 6px; inline-size: 14px; block-size: 14px; background: var(--text); }
+  .mode[data-mode="auto"] .mode-view::before { background: none; outline: 1px dashed var(--arris); outline-offset: -1px; }
+  .mode[data-mode="auto"] .mode-view::after { inset: auto auto 0 0; inset-inline: 0 auto; inline-size: 26px; block-size: 26px; }
+  .mode[data-mode="compact"] .mode-view { background-size: 100% 34px, auto; }
+  .mode[data-mode="compact"] .mode-view::before { block-size: 10px; }
+  .mode[data-mode="compact"] .mode-view::after { inset-block-end: 2px; inset-inline-start: 4px; inline-size: 6px; block-size: 6px; }
+  .mode[data-mode="hidden"] .mode-view { background-size: 100% 100%, auto; }
+  .mode[data-mode="hidden"] .mode-view::before, .mode[data-mode="hidden"] .mode-view::after { content: none; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn:not(.btn-primary, .btn-plain, :disabled, [data-confirm]):hover { background: var(--jamb); }
+    .btn-plain:hover, .choice label:not(:has(:checked)):hover { color: var(--text); }
+    .mode:not(:has(:checked)):hover { box-shadow: inset 0 0 0 1px var(--text-2); }
+  }
+}

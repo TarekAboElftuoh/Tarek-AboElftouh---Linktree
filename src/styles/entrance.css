@@ -1,0 +1,14 @@
+/*
+ * The opening: each room starts at 70% of its depth and settles back, from the middle of the
+ * wall outward, 600ms in all. Only the stone moves; words and links are in place from the
+ * first frame. entrance.ts sets data-opening once per session and never for reduced motion.
+ */
+@layer entrance {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-opening] .hollow {
+      animation: settle-back 440ms var(--ease) both;
+      animation-delay: calc(var(--away, 0) * 160ms + var(--elapsed, 0ms));
+    }
+  }
+  @keyframes settle-back { from { transform: scaleZ(0.7); } to { transform: none; } }
+}

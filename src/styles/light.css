@@ -1,0 +1,109 @@
+/* Registered so text can wait for its light: they switch in one step, --turn after it starts. */
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #ecf4f2; }
+@property --ink-2 { syntax: "<color>"; inherits: true; initial-value: #a3b6b4; }
+@property --carve { syntax: "<color>"; inherits: true; initial-value: #5f7f80; }
+@property --lip { syntax: "<color>"; inherits: true; initial-value: #b9cfcc; }
+@property --cut-edge { syntax: "<color>"; inherits: true; initial-value: #000; }
+
+@layer light {
+  /*
+   * Brightness is earned. 3: playing right now. 2: around, or listening. 1: Away or
+   * Do not disturb. 0: offline or unknown. Words and shapes always say the same thing.
+   */
+  .room, .beam { --ink: var(--text); --carve: #6b8b8c; --carve-deep: #466365; --lip: #b9cfcc; --cut-edge: #000; }
+
+  /* data-lit is the color of the lamp and outlives data-level, so a light fades out in color. */
+  :is([data-lit="3"], .cut-fading[data-lit="3"] ~ .well .was, .beam) {
+    /* Playing is a calm deep teal wall. The full accent is kept for the sill, where the light lands. */
+    --lit-top: #006f62; --lit-low: #004f45; --lit-soffit: #006357; --lit-jamb: #00a28d; --lit-sill: #00f5d4;
+    --lit-over: #007265; --lit-over-low: #006055;
+  }
+  :is([data-lit="2"], .cut-fading[data-lit="2"] ~ .well .was) {
+    --lit-top: #006357; --lit-low: #004a41; --lit-soffit: #003a33; --lit-jamb: #00554b; --lit-sill: #128070;
+    --lit-over: #006c5f; --lit-over-low: #00574d;
+  }
+  :is([data-lit="1"], .cut-fading[data-lit="1"] ~ .well .was) {
+    --lit-top: #0a2f2c; --lit-low: #08403a; --lit-soffit: #07211f; --lit-jamb: #0b3531; --lit-sill: #1a6a60;
+    --lit-over: #0f4d46; --lit-over-low: #0b463f;
+  }
+  [data-level="3"] { --ink-2: var(--text); --carve: #a6ebdf; --carve-deep: #6fcabb; --lip: #e6fffb; --cut-edge: #00231e; }
+  [data-level="2"] { --ink-2: var(--text); --carve: #8fd0c6; --carve-deep: #479488; --lip: #c4efe8; --cut-edge: #001f1b; }
+  [data-level="1"] { --ink-2: #bdd0cd; --carve: #6fa39b; --carve-deep: #37665f; --lip: #a5cfc8; --cut-edge: #010b0a; }
+
+  /* A lamp comes up quicker than it dies away. The visitor's own lamp stays instant. */
+  .room {
+    --turn: 70ms;
+    transition: --ink 0s var(--turn), --ink-2 0s var(--turn), --carve 0s var(--turn), --lip 0s var(--turn), --cut-edge 0s var(--turn);
+  }
+  .face::before { opacity: 0; transition: opacity 640ms var(--ease); }
+  .room:not([data-level="0"]) .face::before { transition-duration: 480ms; }
+  .face::after { opacity: 0; transition: opacity var(--fast) ease; }
+
+  .was { opacity: 0; }
+  .cut-fading, .cut-fading ~ .well .was { animation: light-out 640ms var(--ease) both; }
+  @keyframes light-out { from { opacity: 1; } to { opacity: 0; } }
+
+  /* With the light inside, faces brighten toward the back wall instead. */
+  .face::before, .was, [data-level]:not([data-level="0"]) .face::after {
+    --near: 26%;
+    --far: 0%;
+    --shade: rgb(0 0 0 / 0.12);
+    --grain: url('/grain.png');
+    --soffit: var(--lit-soffit, #17262a);
+    --jamb: var(--lit-jamb, #25393c);
+    --sill: var(--lit-sill, #3f5659);
+    --arris: var(--lit-sill, #6b8587);
+    --back-top: var(--lit-top, #070e10);
+    --back-low: var(--lit-low, #0e191b);
+  }
+  [data-level]:not([data-level="0"]) .face::before { opacity: 1; }
+
+  /* The visitor's own lamp: hover, focus and touch. */
+  .face::after { --back-top: #142225; --back-low: #1c2e31; --soffit: #22363a; --jamb: #3a5558; --sill: #5c7a7c; --arris: #9db5b5; --shade: rgb(0 0 0 / 0.25); --grain: url('/grain.png'); }
+  [data-level]:not([data-level="0"]) .face::after { --back-top: var(--lit-over); --back-low: var(--lit-over-low); }
+
+  /* The first way to message Tarek keeps a lit threshold. */
+  .cluster-message [data-slot="lead"] .face-bottom, .cluster-message [data-slot="lead"] .face-bottom::after { --sill: #00c4aa; --arris: var(--accent); --far: 30%; }
+
+  /* Nothing to open, so nothing invites a press. */
+  [data-blind] { --ink: var(--text-2); --carve: #4f6769; --lip: #7f9896; }
+  [data-blind] .door { cursor: default; }
+  [data-blind] .name { font-weight: 500; }
+
+  .door:focus-visible { outline-offset: -4px; }
+  .room[data-level="3"] :focus-visible { outline-color: var(--text); outline-offset: -7px; }
+
+  .room:has(.door[href]:is(:active, :focus-visible)) .face::after { opacity: 1; }
+
+  /*
+   * A press pushes the back wall in: the soffit and jambs throw a deeper shade over it and
+   * the words sink with it. The shade lies on the back wall, so it moves with the eye.
+   */
+  .cast {
+    --cast: 0.62;
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    box-shadow: inset 0 16px 18px -8px rgb(0 0 0 / var(--cast)), inset 0 0 0 2px rgb(0 0 0 / calc(var(--cast) * 0.5)), inset 0 0 22px rgb(0 0 0 / calc(var(--cast) * 0.6));
+    opacity: 0;
+    transition: opacity 220ms var(--ease);
+  }
+  .room:has(.door[href]:active) .cast { opacity: 1; transition-duration: 70ms; }
+  .door[href]:active { transform: translateY(2px); transition-duration: 70ms; }
+  .copy:active { transform: scale(0.92); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .room:has(.door[href]:hover) .face::after { opacity: 1; }
+    .room:has(.door[href]:hover) { --ink-2: var(--ink); transition-delay: 0s; }
+    .copy:hover { color: var(--ink); }
+    .copy:hover svg { transform: scale(1.12); }
+  }
+
+  /* A room that appears, or is rebuilt, while its light comes up joins at the right moment. */
+  .room[data-waking] { transition-delay: calc(var(--turn) + var(--age, 0ms)); }
+  .room[data-waking] .face::before { transition-delay: var(--age, 0ms); }
+  @starting-style {
+    .room[data-waking][data-level] { --ink: var(--text); --ink-2: var(--text-2); }
+    .room[data-waking][data-level][data-lit] .face::before { opacity: 0; }
+  }
+}

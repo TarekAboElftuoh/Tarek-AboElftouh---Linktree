@@ -1,0 +1,115 @@
+/*
+ * The Vault is one tall room cut into the edge of the wall. Its borders are the faces of the
+ * cut: a soffit above and a jamb on the side it opened from, mitred by the browser.
+ */
+@layer vault {
+  .admin-vault {
+    position: fixed;
+    z-index: var(--z-drawer);
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: flex;
+    flex-direction: column;
+    inline-size: min(480px, 100%);
+    border: 0 solid var(--jamb);
+    border-block-start: 10px solid var(--soffit);
+    border-inline-start-width: 16px;
+    background: linear-gradient(var(--back-top), var(--back-low));
+    visibility: hidden;
+    transform: translateX(100%);
+    transition: transform 220ms var(--ease), visibility 0s 220ms;
+  }
+  [dir="rtl"] .admin-vault { transform: translateX(-100%); }
+  .admin-vault.vault-open { visibility: visible; transform: none; transition: transform 320ms var(--ease-drawer), visibility 0s; }
+
+  /* The wall goes dark behind it, and a press there lands on this and not on a link. */
+  body::after {
+    content: "";
+    position: fixed;
+    z-index: var(--z-scrim);
+    inset: 0;
+    background: rgb(0 0 0 / 0.68);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+  body:has(.admin-vault.vault-open)::after { opacity: 1; pointer-events: auto; }
+
+  .vault-head { display: flex; align-items: center; gap: 8px; padding-block: 12px; padding-inline: 20px 12px; }
+  .vault-head h2 { flex: 1; font-size: 1.5rem; font-weight: 600; font-stretch: 108%; letter-spacing: -0.01em; line-height: 1.2; }
+  .vault-close { display: grid; place-items: center; inline-size: var(--touch); block-size: var(--touch); color: var(--text-2); transition: color var(--fast) ease, transform var(--fast) var(--ease); }
+  .vault-close svg { inline-size: 20px; block-size: 20px; }
+  .vault-close:active { transform: scale(0.94); }
+
+  .vault-scroll {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: 36px;
+    min-block-size: 0;
+    padding-block: 4px 32px;
+    padding-inline: 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 24px;
+    scrollbar-color: var(--sill) transparent;
+    scrollbar-width: thin;
+  }
+
+  .vault-visits { display: flex; align-items: baseline; gap: 10px; color: var(--text-2); }
+  .vault-visits b { font-size: 2rem; font-stretch: 108%; line-height: 1.1; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+
+  .vault-part { display: grid; gap: 14px; min-inline-size: 0; }
+  .vault-part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .vault-part h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.25; }
+  .vault-note { color: var(--text-2); }
+
+  /* Links stay in the three groups the page shows. */
+  .vault-set { display: grid; gap: 4px; }
+  .vault-set + .vault-set { margin-block-start: 6px; }
+  .vault-set h4 { color: var(--text-2); font-size: 0.9375rem; font-weight: 500; line-height: 1.25; }
+  .vault-list { --gap: 0px; }
+  .vault-row { position: relative; box-shadow: inset 0 1px 0 var(--jamb); }
+  .vault-row[data-lifted] { background: var(--jamb); box-shadow: 0 14px 28px rgb(0 0 0 / 0.6), inset 0 0 0 1px var(--arris); }
+  .vault-row-header { display: flex; align-items: center; gap: 4px; min-block-size: 64px; }
+  .vault-row-header > .grip { margin-inline-start: -13px; }
+  .vault-row-left { display: grid; flex: 1; min-inline-size: 0; }
+  .vault-row-left > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-name { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+  .row-handle { color: var(--text-2); line-height: 1.3; }
+  /* A hidden link says so in words, and its name steps back. */
+  .vault-row[data-off] .row-name { color: var(--text-2); font-weight: 500; }
+  .vault-row .btn-plain { padding-inline: 10px; }
+  .vault-row .btn[aria-expanded="true"] { color: var(--text); }
+
+  .edit-fields { display: none; gap: 16px; padding-block: 4px 20px; }
+  .edit-fields.active { display: grid; }
+  .edit-moves { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-2); }
+  .edit-actions { display: flex; gap: 8px; }
+  .edit-actions .btn-primary { flex: 1; }
+
+  .fx-toggle-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 52px; box-shadow: inset 0 1px 0 var(--jamb); font-size: 1rem; }
+  .toggles { display: grid; }
+
+  .vault-resets { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+
+  .vault-footer {
+    display: flex;
+    gap: 8px;
+    padding-block: 12px calc(12px + env(safe-area-inset-bottom));
+    padding-inline: 20px;
+    background: var(--soffit);
+    box-shadow: inset 0 1px 0 var(--sill);
+  }
+  .vault-footer .btn { flex: 1; }
+
+  @media (max-width: 479px) {
+    .admin-vault { border-inline-start-width: 0; }
+    .vault-head { padding-inline: 16px 6px; }
+    .vault-scroll, .vault-footer { padding-inline: 16px; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .vault-close:hover { color: var(--text); }
+  }
+}

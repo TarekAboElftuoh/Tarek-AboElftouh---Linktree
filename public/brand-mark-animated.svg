@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-labelledby="t">
+  <title id="t">Tarek AboElftouh</title>
+  <!--
+    State 1 (stone doorway) to State 2 (lit T) in 2.39s, once: half a second of stone, then the light.
+    Drawn finished, in State 2. The styles only say where shapes start, so reduced motion, or a
+    page that blocks inline styles, shows the finished mark.
+    Shapes run one unit under the obsidian frame, which is drawn last and cuts every outer edge once.
+    vector-effect changes nothing you can see: it stops Chromium from snapping moving shapes to whole
+    pixels and letting go with a jump on the last frame. Opacity is not animated: it softens every edge.
+  -->
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .across, .fall, .day, .stone { animation: 1390ms cubic-bezier(0.25, 0.2, 0.4, 1) 1000ms backwards; }
+      .across { transform-origin: 8px 0; animation-name: across; animation-duration: 620ms; animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.85); animation-delay: 500ms; }
+      .fall { animation-name: fall; }
+      .day { animation-name: day; }
+      .stone { animation-name: stone; animation-duration: 1120ms; animation-delay: 0ms; }
+    }
+    @keyframes across { from { transform: scaleX(0); } }
+    @keyframes fall { from { transform: translateY(-16px); } }
+    @keyframes day { from { transform: none; } }
+    @keyframes stone { from, to { transform: none; } }
+  </style>
+  <!-- Shapes wait outside the tile until they are needed; the clip hides them in boxes that are not square. -->
+  <clipPath id="tile"><path d="M0 0h16v16H0z"/></clipPath>
+  <g clip-path="url(#tile)">
+    <path fill="#030607" d="M0 0h16v16H0z"/>
+    <!-- Stone: jambs in shade, the daylight that leaves them, and the lintel until light covers it. -->
+    <path fill="#5f7175" d="M0 0h4v16H0zM12 0h4v16h-4z"/>
+    <path class="day" vector-effect="non-scaling-stroke" transform="translate(0 16)" fill="#a3b6b4" d="M0 0h4v16H0zM12 0h4v16h-4z"/>
+    <path class="stone" vector-effect="non-scaling-stroke" transform="translate(0 -16)" fill="#5f7175" d="M0 0h16l-4 4H4z"/>
+    <!-- Light: down to the threshold, and across the lintel, opening until it lies flush with the bevel. -->
+    <path class="fall" vector-effect="non-scaling-stroke" fill="#7fffd4" d="M6 0h4v16H6z"/>
+    <path class="across" vector-effect="non-scaling-stroke" fill="#7fffd4" d="M0 0h16l-4 4H4z"/>
+    <path fill="#030607" fill-rule="evenodd" d="M0 0h16v16H0zM1 1v14h14V1z"/>
+  </g>
+</svg>

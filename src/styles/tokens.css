@@ -1,0 +1,41 @@
+@layer tokens {
+  :root {
+    color-scheme: dark;
+
+    /* Obsidian: one hue, stepped only by how much light a face catches */
+    --obsidian: #030607;
+    --back-top: #070e10;
+    --back-low: #0e191b;
+    --soffit: #17262a;
+    --jamb: #25393c;
+    --sill: #3f5659;
+    --arris: #6b8587;
+
+    /* Accent means live, focused or primary; nothing else */
+    --accent: #00f5d4;
+    /* The light inside the brand mark, and nowhere else */
+    --mark-light: #7fffd4;
+    --text: #ecf4f2;
+    --text-2: #a3b6b4;
+    --text-lit: #02110f;
+    --control-edge: #5f7175;
+    --danger: #ff9d8c;
+
+    --face: "Archivo", "Segoe UI", system-ui, sans-serif;
+
+    --pier: 10px;
+    --bay: 40px;
+    --margin: 40px;
+    --touch: 44px;
+
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --fast: 140ms;
+
+    /* Stacking: bench, then scrim and drawer, then toast. The PIN is in the top layer. */
+    --z-bench: 20;
+    --z-scrim: 29;
+    --z-drawer: 30;
+    --z-toast: 40;
+  }
+}

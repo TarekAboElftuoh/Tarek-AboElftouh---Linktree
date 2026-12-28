@@ -1,0 +1,68 @@
+/* The moving parts shared by the wall in reorder mode and by the Vault's link list. */
+@layer handles {
+  .grip, .move {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--touch);
+    block-size: var(--touch);
+    color: var(--text-2);
+    transition: color var(--fast) ease, transform var(--fast) var(--ease);
+  }
+  :is(.grip, .move) svg { inline-size: 18px; block-size: 18px; pointer-events: none; }
+
+  /* Only the grip takes the finger, so the page still scrolls from everywhere else. */
+  .grip { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .grip:active { color: var(--text); }
+
+  .moves { display: flex; flex: none; }
+  .move { box-shadow: inset 0 0 0 1px var(--control-edge); color: var(--text); touch-action: manipulation; }
+  .move + .move { margin-inline-start: -1px; }
+  .move:active { transform: scale(0.94); }
+  /* aria-disabled keeps focus on the button when a link reaches the edge of its group. */
+  .move[aria-disabled="true"] { box-shadow: inset 0 0 0 1px var(--jamb); color: var(--control-edge); cursor: default; transform: none; }
+
+  /* Lifted out of the wall. Script writes the drag offset to transform, so none is set here. */
+  [data-lifted] {
+    z-index: 4;
+    background: var(--jamb);
+    box-shadow: 0 14px 28px rgb(0 0 0 / 0.6), inset 0 0 0 1px var(--arris);
+    pointer-events: none;
+    transition: none;
+  }
+  [data-lifted] .grip { color: var(--text); }
+  html[data-dragging], html[data-dragging] * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+
+  /* Where it will land: a lit edge in the gap before or after the item under the pointer. */
+  [data-drop]::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    inset-inline: 0;
+    block-size: 4px;
+    background: var(--text);
+    pointer-events: none;
+  }
+  [data-drop="before"]::after { inset-block: calc((var(--gap, var(--pier)) + 4px) / -2) auto; }
+  [data-drop="after"]::after { inset-block: auto calc((var(--gap, var(--pier)) + 4px) / -2); }
+
+  .vacancy {
+    display: grid;
+    place-items: center;
+    min-block-size: 72px;
+    padding: 12px;
+    border: 1px dashed var(--control-edge);
+    color: var(--text-2);
+    text-align: center;
+  }
+
+  /* While something is lifted every group answers; the one under the pointer answers most. */
+  html[data-dragging] [data-drop-zone] { outline: 1px dashed var(--control-edge); outline-offset: 6px; }
+  html[data-dragging] [data-drop-zone][data-over] { outline: 2px solid var(--text); }
+  [data-drop-zone][data-over] .vacancy { border-style: solid; border-color: var(--text); color: var(--text); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .grip:hover { color: var(--text); }
+    .move:not([aria-disabled="true"]):hover { box-shadow: inset 0 0 0 1px var(--text); }
+  }
+}

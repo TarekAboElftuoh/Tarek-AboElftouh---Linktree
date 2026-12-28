@@ -1,0 +1,74 @@
+[
+  {
+    "id": "card-whatsapp",
+    "title": "WhatsApp",
+    "subtitle": "@Tarek_AboElftouh13",
+    "url": "https://wa.me/Tarek_AboElftouh13",
+    "visible": true
+  },
+  {
+    "id": "card-instagram",
+    "title": "Instagram",
+    "subtitle": "@tarek_aboelftouh",
+    "url": "https://www.instagram.com/tarek_aboelftouh/",
+    "visible": true
+  },
+  {
+    "id": "card-facebook",
+    "title": "Facebook",
+    "subtitle": "tarek.aboelftouh.13",
+    "url": "https://www.facebook.com/tarek.aboelftouh.2025/",
+    "visible": true
+  },
+  {
+    "id": "card-tiktok",
+    "title": "TikTok",
+    "subtitle": "@ta13__",
+    "url": "https://www.tiktok.com/@ta13__?lang=en",
+    "visible": true
+  },
+  {
+    "id": "card-telegram",
+    "title": "Telegram",
+    "subtitle": "@Tarek_AboElftouh",
+    "url": "https://t.me/Tarek_AboElftouh",
+    "visible": true
+  },
+  {
+    "id": "card-discord",
+    "title": "Discord",
+    "subtitle": "User: ta13",
+    "url": "https://discord.com/users/990945113335291964",
+    "visible": true,
+    "live": "discord",
+    "hasLivePresence": true,
+    "hasDiscordStatus": true
+  },
+  {
+    "id": "card-steam",
+    "title": "Steam",
+    "subtitle": "ID: 76561198992776973",
+    "url": "https://steamcommunity.com/profiles/76561198992776973",
+    "visible": true,
+    "live": "steam",
+    "hasSteamStatus": true
+  },
+  {
+    "id": "card-playstation",
+    "title": "PlayStation",
+    "subtitle": "PSN: Tarek_AboElftouh",
+    "url": "https://psnprofiles.com/Tarek_AboElftouh",
+    "visible": true,
+    "live": "psn",
+    "onlyWhenActive": true,
+    "onlyShowWhenActive": true,
+    "hasPsnStatus": true
+  },
+  {
+    "id": "card-gmail",
+    "title": "Email",
+    "subtitle": "tarek13us@gmail.com",
+    "url": "mailto:tarek13us@gmail.com",
+    "visible": true
+  }
+]

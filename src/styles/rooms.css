@@ -1,0 +1,167 @@
+@layer rooms {
+  .door {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(var(--pt) + var(--pad)) calc(var(--r) + var(--pad)) calc(var(--pb) + var(--pad)) calc(var(--l) + var(--pad));
+    color: var(--ink);
+    transition: transform 220ms var(--ease);
+  }
+
+  .room { --pad: 16px; --ink: var(--text); --ink-2: var(--text-2); }
+
+  /* Every sign is carved into the back wall: a dark edge above, a lit lip below. */
+  .glyph {
+    flex: none;
+    inline-size: 28px;
+    block-size: 28px;
+    fill: var(--carve);
+    filter: drop-shadow(0 1px 0 var(--lip)) drop-shadow(0 -1px 0 var(--cut-edge));
+  }
+
+  .plate { display: grid; min-inline-size: 0; }
+  /* Labels and handles are edited in the Vault, so any length has to stay inside its room. */
+  .name, .handle .told { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  .name { font-size: 1.1875rem; font-weight: 600; line-height: 1.2; font-stretch: 92%; }
+
+  /* The handle and its "Copied" answer share one cell, so confirming never moves a line. */
+  .handle, .swap { display: grid; }
+  .handle { font-size: 0.9375rem; line-height: 1.3; color: var(--ink-2); }
+  .handle > *, .swap > * { grid-area: 1 / 1; transition: opacity var(--fast) ease, transform var(--fast) var(--ease); }
+  .handle .told { min-inline-size: 0; }
+  [dir="rtl"] .handle .told { text-align: right; }
+  .copied { align-self: start; font-weight: 600; color: var(--ink); opacity: 0; transform: translateY(6px); }
+  [data-copied] .copied { opacity: 1; transform: none; }
+  [data-copied] .told { opacity: 0; transform: translateY(-6px); }
+
+  .status { display: grid; grid-template-columns: 12px minmax(0, 1fr); column-gap: 7px; align-items: center; font-size: 0.9375rem; line-height: 1.3; color: var(--ink-2); }
+  .shape { inline-size: 12px; block-size: 12px; }
+  /* Changed words rise into place like "Copied". Their color still turns in one step with the light. */
+  .word, .doing { transition: opacity 180ms var(--ease), transform 180ms var(--ease); }
+  /* Until a service answers, its line is blank but keeps its height, so nothing moves. */
+  .word, .handle .told { min-block-size: 1.3em; }
+  .status:has(.word:empty) .shape { visibility: hidden; }
+  :is(.word, .doing)[data-fresh] { opacity: 0; transform: translateY(6px); transition: none; }
+  .doing {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-weight: 600;
+    color: var(--ink);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  /* Discord's own status emoji sits in the sentence. */
+  .doing img { display: inline-block; inline-size: 1.2em; block-size: 1.2em; object-fit: contain; vertical-align: -0.25em; }
+
+  /* Lead: the sign fills the room, so its cut is deeper and holds more shade. */
+  [data-slot="lead"] .glyph {
+    flex: 0 1 auto;
+    min-block-size: 40px;
+    inline-size: clamp(44px, min(46cqi, 40cqb), 176px);
+    block-size: clamp(44px, min(46cqi, 40cqb), 176px);
+    fill: var(--carve-deep);
+    filter: drop-shadow(0 1.5px 0 var(--lip)) drop-shadow(0 -1.5px 0 var(--cut-edge));
+  }
+  [data-slot="lead"] .name { font-size: clamp(1.25rem, 12cqi, 2rem); font-stretch: 104%; letter-spacing: -0.015em; line-height: 1.15; }
+  [data-slot="lead"] .status { margin-block-end: 8px; }
+
+  :is([data-slot="side"], [data-slot="end"]) .glyph { inline-size: clamp(28px, min(34cqi, 20cqb), 56px); block-size: clamp(28px, min(34cqi, 20cqb), 56px); }
+
+  [data-slot="mid"] .glyph { inline-size: 40px; block-size: 40px; }
+  [data-slot="mid"] .name { font-size: 1.5rem; font-stretch: 108%; letter-spacing: -0.01em; }
+  [data-slot="mid"] .plate { grid-template: 1fr auto / minmax(0, 1fr) fit-content(56%); column-gap: 16px; align-items: end; }
+  [data-slot="mid"] .status { grid-area: 1 / 2 / 3 / 3; justify-self: end; grid-template-columns: 12px auto; }
+
+  /* Slits: long, low openings read along one line. */
+  :is([data-slot="slit"], [data-slot="annex"], [data-slot="row"]) .door { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+  :is([data-slot="slit"], [data-slot="annex"], [data-slot="row"]) .plate { flex: 1; }
+  :is([data-slot="slit"], [data-slot="annex"], [data-slot="row"]):has(.copy) .door { padding-inline-end: calc(var(--end) + 48px); }
+
+  [data-slot="row"] { --pad: 12px; }
+  /* Low rooms and rooms that also carry a status give each text one line. */
+  :is([data-slot="slit"], [data-slot="row"], [data-slot="mid"], .cluster-play [data-slot="lead"]) :is(.name, .told) { -webkit-line-clamp: 1; }
+
+  /*
+   * A live service can stand in any group. Outside its own two rooms the handle gives way
+   * to the status, because brightness alone must never carry it. Copy still works.
+   */
+  :is([data-slot="slit"], [data-slot="row"], [data-slot="side"], [data-slot="end"]):has(.status) .handle,
+  .cluster:not(.cluster-play) [data-slot="lead"]:has(.status) .handle { display: none; }
+  :is([data-slot="slit"], [data-slot="row"]) .status { grid-template-columns: 12px auto minmax(0, 1fr); order: 1; }
+  :is([data-slot="slit"], [data-slot="row"]) .doing { grid-column: 3; -webkit-line-clamp: 1; }
+  :is([data-slot="side"], [data-slot="end"]) .doing { display: none; }
+  .cluster:not(.cluster-play) [data-slot="lead"] .doing { -webkit-line-clamp: 1; }
+  [data-slot="mid"]:not(:has(.status)) .plate { grid-template: auto auto / minmax(0, 1fr); }
+
+  /* Marks whose drawing sits inside its box are pulled onto the text edge. */
+  [data-id="card-whatsapp"] .glyph { margin-inline-start: -2%; }
+  [data-id="card-facebook"] .glyph { margin-inline-start: -6px; }
+
+  .track { position: absolute; inset-inline: var(--start) var(--end); inset-block-end: var(--b); block-size: 4px; background: rgb(0 0 0 / 0.35); }
+  .track-fill { display: block; block-size: 100%; background: var(--ink); transform: scaleX(0.4); transform-origin: left; }
+  [dir="rtl"] .track-fill { transform-origin: right; }
+
+  .copy {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: calc(var(--pt) + 4px);
+    inset-inline-end: calc(var(--end) + 4px);
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    color: var(--ink-2);
+    touch-action: manipulation;
+    transition: color var(--fast) ease, transform var(--fast) var(--ease);
+  }
+  .copy svg { grid-area: 1 / 1; inline-size: 18px; block-size: 18px; transition: opacity var(--fast) ease, transform var(--fast) var(--ease); }
+  .copy .tick, [data-copied] .copy svg:not(.tick) { opacity: 0; transform: scale(0.8); }
+  [data-copied] .copy .tick { opacity: 1; transform: none; color: var(--ink); }
+  :is([data-slot="slit"], [data-slot="annex"], [data-slot="row"]) .copy { inset-block-start: calc(50% + (var(--pt) - var(--pb)) / 2 - 22px); }
+
+  /* Archivo narrows with its room, so a handle keeps one line instead of breaking mid-word. */
+  @container (max-width: 230px) { .handle { font-stretch: 82%; } }
+  @container (max-width: 352px) { [data-slot="mid"]:has(.status) :is(.handle, .status) { font-stretch: 70%; } }
+  @container (max-width: 284px) { [data-slot="mid"]:has(.status) :is(.handle, .status) { font-stretch: 62%; } }
+  @container (max-width: 192px) { .handle { font-stretch: 72%; } }
+  @container (max-width: 175px) { .handle { font-stretch: 66%; } }
+  @container (max-width: 150px) {
+    .door { padding-inline: calc(var(--start) + 12px) calc(var(--end) + 12px); }
+    .name { font-stretch: 76%; }
+    .handle { font-stretch: 62%; font-size: 0.875rem; }
+    [data-slot="lead"] .name { font-stretch: 84%; }
+  }
+  /* The deeper faces take a little width from the words of these rooms. */
+  @container (max-width: 130px) { .door { padding-inline-end: calc(var(--end) + 8px); } }
+  @container (max-width: 300px) { [data-slot="slit"]:has(.copy) .handle { font-stretch: 84%; } }
+  @media (min-width: 720px) and (max-width: 1199px) {
+    @container (min-width: 151px) and (max-width: 230px) { .handle { font-stretch: 66%; } }
+    @container (min-width: 151px) and (max-width: 180px) { .handle { font-stretch: 62%; } .door { padding-inline-end: calc(var(--end) + 8px); } }
+  }
+  @media (min-width: 1200px) {
+    @container (max-width: 262px) { .cluster-message [data-slot="lead"] .handle { font-stretch: 84%; } }
+  }
+
+  @media (max-width: 719px) {
+    [data-id="card-playstation"] .name { -webkit-line-clamp: 1; }
+  }
+
+  /* Split slit: both halves condense, so neither has to drop its words. */
+  @media (min-width: 720px) {
+    [data-low="both"]:not([data-dense]) :is([data-slot="slit"], [data-slot="annex"]) .name { font-size: 1.0625rem; font-stretch: 76%; }
+    [data-low="both"]:not([data-dense]) [data-slot="slit"] .door { padding-inline-end: calc(var(--end) + 6px); }
+    [data-low="both"]:not([data-dense]) [data-slot="annex"] { --pad: 12px; }
+    [data-low="both"]:not([data-dense]) [data-slot="annex"] .glyph { display: none; }
+  }
+
+  @media (min-width: 1200px) {
+    [data-slot="lead"], [data-slot="mid"], [data-slot="slit"] { --pad: 20px; }
+  }
+}

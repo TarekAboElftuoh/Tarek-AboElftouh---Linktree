@@ -1,0 +1,99 @@
+/*
+ * Reorder mode. The rooms come out of the wall and lie flat in one list per group, because
+ * a room 120px wide cannot hold a grip, two arrows, hide and a group menu at 44px each.
+ * html[data-reordering] is the only switch: without it none of these controls exist.
+ */
+@layer reorder {
+  .room > :is(.grip, .tools), .rooms > .vacancy, .room[data-off] { display: none; }
+
+  .bench {
+    position: fixed;
+    z-index: var(--z-bench);
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: calc(64px + env(safe-area-inset-top));
+    padding-block: env(safe-area-inset-top) 0;
+    padding-inline: max(16px, calc((100% - 1680px) / 2 + 16px));
+    background: var(--soffit);
+    box-shadow: inset 0 -1px 0 var(--arris);
+  }
+  html:not([data-reordering]) .bench { display: none; }
+  .bench-words { flex: 1; min-inline-size: 0; }
+  .bench strong { display: block; font-weight: 600; font-size: 1.0625rem; line-height: 1.25; }
+  .bench-note { display: block; color: var(--text-2); line-height: 1.3; }
+  .bench :is(strong, .bench-note) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bench[data-state="error"] .bench-note { color: var(--danger); white-space: normal; }
+
+  html[data-reordering] { scroll-padding-block: 88px 24px; }
+  [data-reordering] :is(.inscription, .now, .copy, .cut, .room[data-fixed]) { display: none; }
+  [data-reordering] .wall { block-size: auto; min-block-size: 0; }
+
+  [data-reordering] .rooms[data-group] {
+    --slab: 112px;
+    grid-template: none / minmax(0, 1fr);
+    grid-auto-rows: var(--slab);
+    align-content: start;
+  }
+
+  [data-reordering] .room {
+    --depth: 0;
+    --ink: var(--text);
+    --ink-2: var(--text-2);
+    grid-area: auto;
+    background: var(--back-low);
+    box-shadow: inset 0 -1px 0 var(--sill);
+  }
+  [data-reordering] .room[data-off] { display: block; background: none; box-shadow: none; outline: 1px dashed var(--control-edge); outline-offset: -1px; }
+  [data-reordering] .room::before { content: none; }
+  [data-reordering] .room[data-lifted] { background: var(--jamb); box-shadow: 0 14px 28px rgb(0 0 0 / 0.6), inset 0 0 0 1px var(--arris); }
+
+  [data-reordering] .room > .grip { position: absolute; z-index: 2; inset-block-start: 8px; inset-inline-start: 4px; display: grid; }
+
+  /* The link itself is inert here and only names the slab. */
+  [data-reordering] .room .door {
+    inset-block: 8px auto;
+    inset-inline: 48px 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    block-size: 44px;
+    padding: 0;
+  }
+  [data-reordering] .room .glyph { inline-size: 24px; block-size: 24px; min-block-size: 0; margin: 0; fill: currentColor; filter: none; opacity: 1; }
+  [data-reordering] .room[data-off] :is(.glyph, .name) { color: var(--text-2); }
+  [data-reordering] .room .plate { display: grid; flex: 1; grid-template: none / minmax(0, 1fr); }
+  [data-reordering] .room .status { display: none; }
+  [data-reordering] .room .handle { display: grid; font-size: 0.875rem; font-stretch: 92%; line-height: 1.25; }
+  [data-reordering] .room .name { font-size: 1.0625rem; font-stretch: 100%; letter-spacing: 0; line-height: 1.25; }
+  [data-reordering] .room :is(.name, .told) { -webkit-line-clamp: 1; }
+
+  [data-reordering] .room > .tools {
+    position: absolute;
+    z-index: 2;
+    inset-block-end: 8px;
+    inset-inline: 8px;
+    display: flex;
+    gap: 8px;
+  }
+  .tools .btn { flex: 1 0 60px; padding-inline: 8px; }
+  .tools .menu { flex: 1.6 1 104px; }
+
+  .rooms > .vacancy { min-block-size: var(--slab, 112px); }
+  [data-reordering] .rooms:not(:has(> .room:not([data-fixed]))) > .vacancy { display: grid; }
+
+  @media (min-width: 720px) {
+    .bench { min-block-size: 72px; padding-inline: max(var(--margin), calc((100% - 1680px) / 2 + var(--margin))); }
+    [data-reordering] .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-reordering] .cluster-play { grid-column: 1; }
+  }
+
+  @media (min-width: 1200px) {
+    [data-reordering] .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    [data-reordering] .cluster-play { grid-column: auto; }
+    [data-reordering] .entrance { grid-template-rows: auto 1fr; }
+  }
+}

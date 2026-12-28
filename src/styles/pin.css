@@ -1,0 +1,72 @@
+/*
+ * The way into the Vault: a small deep room with all four faces showing. Its borders are the
+ * faces. data-state on the dialog: checking, error or locked. Nothing here sets display on
+ * the dialog itself, or it would show while closed.
+ */
+@layer pin {
+  .pin-dialog {
+    inline-size: min(400px, calc(100% - 32px));
+    max-block-size: calc(100dvh - 32px);
+    margin: auto;
+    padding: 0;
+    border-style: solid;
+    border-width: 12px 16px 20px;
+    border-color: var(--soffit) var(--jamb) var(--sill);
+    background: linear-gradient(var(--back-top), var(--back-low));
+    color: var(--text);
+    overflow: auto;
+  }
+  .pin-dialog::backdrop { background: rgb(0 0 0 / 0.78); }
+
+  .pin-dialog[open] {
+    transition: opacity 180ms ease, transform 220ms var(--ease);
+    @starting-style { opacity: 0; transform: scale(0.97); }
+  }
+
+  .pin-dialog-form { display: grid; gap: 16px; padding: 20px; }
+  .pin-dialog-title { font-size: 1.5rem; font-weight: 600; font-stretch: 108%; letter-spacing: -0.01em; line-height: 1.2; }
+
+  /* The field and the lockout clock share one cell, so locking never changes the size. */
+  .pin-slot { display: grid; }
+  .pin-slot > * { grid-area: 1 / 1; min-inline-size: 0; }
+  .pin-slot input { min-block-size: 56px; padding-inline: 16px; font-size: 1.375rem; letter-spacing: 0.12em; }
+  .pin-countdown {
+    display: flex;
+    align-items: center;
+    min-block-size: 56px;
+    font-size: 2.25rem;
+    font-weight: 600;
+    font-stretch: 108%;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+    visibility: hidden;
+  }
+
+  /* Two lines are reserved: the longest message must not push the buttons down. */
+  .pin-status { min-block-size: 2.8em; color: var(--text-2); }
+  .pin-dialog:is([data-state="error"], [data-state="locked"]) .pin-status { color: var(--danger); font-weight: 500; }
+
+  .pin-dialog-actions { display: flex; gap: 8px; }
+  .pin-dialog-actions .btn { flex: 1; }
+  .pin-dialog-actions .btn-primary { flex: 1.6; }
+
+  .pin-dialog[data-state="error"] .pin-slot input { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+  .pin-dialog[data-state="error"] .pin-slot { animation: pin-refuse 320ms var(--ease); }
+
+  /* Locked: the light goes out of the faces and the clock takes the field's place. */
+  .pin-dialog[data-state="locked"] { border-color: #0b1416 #111d1f #1a282a; }
+  .pin-dialog[data-state="locked"] .pin-slot input { visibility: hidden; }
+  .pin-dialog[data-state="locked"] .pin-countdown { visibility: visible; }
+
+  @keyframes pin-refuse {
+    20% { transform: translateX(-8px); }
+    45% { transform: translateX(6px); }
+    70% { transform: translateX(-3px); }
+    100% { transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pin-dialog[data-state="error"] .pin-slot { animation: none; }
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-labelledby="t">
+  <title id="t">ta13.online</title>
+  <!-- State 2 of the doorway: the light fills the lintel and falls to the threshold as a T. Two stone jambs hold it. -->
+  <path fill="#030607" d="M0 0h16v16H0z"/>
+  <path fill="#5f7175" d="M1 1h3v14H1zM12 1h3v14h-3z"/>
+  <path fill="#7fffd4" d="M1 1h14l-3 3h-2v11H6V4H4z"/>
+</svg>

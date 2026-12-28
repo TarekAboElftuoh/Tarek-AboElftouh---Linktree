@@ -1,0 +1,23 @@
+# Dependencies and builds
+node_modules/
+dist/
+.vercel/
+
+# Secrets (names only live in .env.example)
+.env
+.env.*
+!.env.example
+
+# Agent working state
+.agents/
+.handoff/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
