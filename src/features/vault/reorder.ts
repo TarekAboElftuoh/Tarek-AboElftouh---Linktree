@@ -10,7 +10,7 @@ import { addRoomControls } from './reorder-controls';
 export interface ReorderDeps {
   getLinks: () => ConfiguredLink[];
   setLinks: (links: ConfiguredLink[]) => void;
-  rerender: () => void;
+  rerender: (draft?: readonly ConfiguredLink[]) => void;
   onCommit: (links: ConfiguredLink[]) => Promise<string | null>;
 }
 
@@ -18,7 +18,6 @@ export interface ReorderController {
   isActive: () => boolean;
   enter: () => void;
   exit: (commit?: boolean) => Promise<void>;
-  sync: () => void;
 }
 
 export function swapLinks<T>(items: T[], fromIdx: number, toIdx: number): T[] {
@@ -44,6 +43,7 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
   let saveError: string | null = null;
   let ac: AbortController | null = null;
   let snapshot: ConfiguredLink[] = [];
+  let draft: ConfiguredLink[] = [];
 
   const wall = () => document.getElementById('wall');
   const hud = () => document.getElementById('gridReorderHUD');
@@ -54,7 +54,7 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
   const updateNote = () => {
     const node = note();
     if (!node) return;
-    const n = countChanges(snapshot, deps.getLinks());
+    const n = countChanges(snapshot, draft);
     node.textContent = saveError ?? (n === 0 ? 'Drag grips or use buttons' : `${n} ${n === 1 ? 'change' : 'changes'}`);
   };
 
@@ -72,8 +72,9 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
   };
 
   const applyChange = (links: ConfiguredLink[], id: string, message: string, focusSelector?: string) => {
-    deps.setLinks(links);
-    deps.rerender();
+    draft = links;
+    deps.rerender(draft);
+    bindActive();
     announce(message);
     if (focusSelector) {
       wall()?.querySelector<HTMLElement>(`.room[data-id="${CSS.escape(id)}"] ${focusSelector}`)?.focus();
@@ -92,7 +93,7 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
   };
 
   const moveWithinGroup = (id: string, delta: -1 | 1, focusSelector: string) => {
-    const links = deps.getLinks();
+    const links = draft;
     const link = links.find((l) => l.id === id);
     if (!link) return;
     const groupIds = links.filter((l) => l.group === link.group && l.id !== 'card-playstation').map((l) => l.id);
@@ -125,7 +126,7 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
       }
     }, { signal });
 
-    const links = deps.getLinks();
+    const links = draft;
     const linkMap = new Map(links.map((l) => [l.id, l]));
 
     for (const cluster of w.querySelectorAll<HTMLElement>('.cluster')) cluster.hidden = false;
@@ -145,15 +146,15 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
           last: idx === rooms.length - 1,
           onMove: (delta, selector) => moveWithinGroup(id, delta, selector),
           onDrop: ({ draggedId, targetGroup, targetId, position }) => {
-            const next = placeLink(deps.getLinks(), draggedId, targetGroup, targetId, position);
+            const next = placeLink(draft, draggedId, targetGroup, targetId, position);
             applyChange(next, id, `Moved ${link.title} to ${GROUP_LABELS[targetGroup]}`, '.grip');
           },
           onToggle: () => {
-            const next = deps.getLinks().map((l) => (l.id === id ? { ...l, visible: !l.visible } : l));
+            const next = draft.map((l) => (l.id === id ? { ...l, visible: !l.visible } : l));
             applyChange(next, id, `${link.title} ${link.visible ? 'hidden' : 'shown'}`, '.tools > .btn');
           },
           onGroupChange: (group) => {
-            const next = placeLink(deps.getLinks(), id, group, null, 'after');
+            const next = placeLink(draft, id, group, null, 'after');
             applyChange(next, id, `Moved ${link.title} to ${GROUP_LABELS[group]}`, '.tools select');
           },
         });
@@ -171,16 +172,18 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
     active = true;
     saveError = null;
     snapshot = deps.getLinks().map((l) => ({ ...l }));
+    draft = snapshot;
     document.documentElement.dataset.reordering = '';
     const bar = hud();
     if (bar) { bar.hidden = false; bar.inert = false; delete bar.dataset.state; }
+    deps.rerender(draft);
     bindActive();
     doneBtn()?.focus();
   };
 
   const exit = async (commit = false) => {
     if (!active || saving) return;
-    const links = deps.getLinks();
+    const links = draft;
     const bar = hud();
     if (commit && countChanges(snapshot, links) > 0) {
       saveError = null;
@@ -202,17 +205,18 @@ export function createReorderController(deps: ReorderDeps): ReorderController {
         doneBtn()?.focus();
         return;
       }
+      deps.setLinks(links);
     }
     active = false;
     cleanupControls();
     delete document.documentElement.dataset.reordering;
     if (bar) { bar.hidden = true; bar.inert = true; delete bar.dataset.state; }
-    if (!commit && snapshot.length) deps.setLinks(snapshot);
     deps.rerender();
     settle(wall());
     snapshot = [];
+    draft = [];
     document.getElementById('statusTrigger')?.focus();
   };
 
-  return { isActive: () => active, enter, exit, sync: () => { if (active) bindActive(); } };
+  return { isActive: () => active, enter, exit };
 }

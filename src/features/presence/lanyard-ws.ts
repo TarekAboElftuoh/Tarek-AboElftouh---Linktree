@@ -117,9 +117,28 @@ export function subscribeLanyard(onUpdate: (snapshot: unknown) => void): () => v
     });
   }
 
+  function disconnect(): void {
+    window.clearTimeout(reconnectTimer);
+    window.clearTimeout(handshake);
+    window.clearInterval(heartbeat);
+    const connection = socket;
+    socket = undefined;
+    socketHasSnapshot = false;
+    connection?.close();
+  }
+
   function onVisibilityChange(): void {
-    if (document.hidden) stopFallback();
-    else void pollFallback();
+    if (document.hidden) {
+      stopFallback();
+      return;
+    }
+    if (socketHasSnapshot) {
+      // OPEN can outlive a suspended tab's network connection. Require a fresh snapshot.
+      disconnect();
+      connect();
+    } else {
+      void pollFallback();
+    }
   }
 
   document.addEventListener('visibilitychange', onVisibilityChange);
@@ -128,12 +147,7 @@ export function subscribeLanyard(onUpdate: (snapshot: unknown) => void): () => v
     stopped = true;
     document.removeEventListener('visibilitychange', onVisibilityChange);
     stopFallback();
-    window.clearTimeout(reconnectTimer);
-    window.clearTimeout(handshake);
-    window.clearInterval(heartbeat);
-    const connection = socket;
-    socket = undefined;
-    connection?.close();
+    disconnect();
   };
 }
 

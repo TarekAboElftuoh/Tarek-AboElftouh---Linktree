@@ -17,7 +17,7 @@ export interface VaultDeps {
   getLiveFeatures: () => VaultLiveFeatures;
   setLiveFeatures: (features: VaultLiveFeatures) => void;
   showToast: (msg: string) => void;
-  rerender: () => void;
+  rerender: (draft?: readonly ConfiguredLink[]) => void;
 }
 
 export const GROUP_LABELS: Readonly<Record<LinkGroup, string>> = {
@@ -104,7 +104,9 @@ export function placeLink(
   return without.map((l, order) => ({ ...l, order }));
 }
 
-async function postVault(payload: Record<string, unknown>): Promise<'ok' | 'unauthorized' | 'error'> {
+export type VaultWriteResult = 'ok' | 'mirror-failed' | 'unauthorized' | 'error';
+
+export async function postVault(payload: Record<string, unknown>): Promise<VaultWriteResult> {
   try {
     const res = await fetch('/api/vault-data', {
       method: 'POST',
@@ -113,7 +115,10 @@ async function postVault(payload: Record<string, unknown>): Promise<'ok' | 'unau
       body: JSON.stringify(payload),
     });
     if (res.status === 401) return 'unauthorized';
-    return res.ok ? 'ok' : 'error';
+    if (!res.ok) return 'error';
+    const data = await res.json();
+    if (data?.ok !== true || data.saved?.redis !== true) return 'error';
+    return data.mirror === 'failed' ? 'mirror-failed' : 'ok';
   } catch {
     return 'error';
   }
@@ -152,21 +157,15 @@ export function initVault(deps: VaultDeps): void {
   try { localStorage.removeItem('ta13_is_admin'); } catch { /* storage blocked */ }
   const trigger = document.getElementById('statusTrigger');
 
-  const rerender = (): void => {
-    deps.rerender();
-    reorder.sync();
-  };
-  let drawer: ReturnType<typeof createVaultDrawer>;
   const reorder = createReorderController({
     getLinks: deps.getLinks,
     setLinks: deps.setLinks,
-    rerender,
+    rerender: deps.rerender,
     onCommit: (links) => drawer.commitLinks(links),
   });
 
-  drawer = createVaultDrawer({
+  const drawer = createVaultDrawer({
     ...deps,
-    rerender,
     onStartReorder: () => reorder.enter(),
     onExitReorder: () => reorder.exit(false),
     postVault,

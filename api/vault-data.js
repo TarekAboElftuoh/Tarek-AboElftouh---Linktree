@@ -34,11 +34,14 @@ function readOverlay(rawOverlay) {
 }
 
 async function read(res) {
-  let values = [];
+  let values;
   try {
     values = await redis.mget(KEYS.overlay, KEYS.bio, KEYS.spotify, KEYS.features, KEYS.spotifyMode);
   } catch (_) {
-    // Redis down: serve defaults.
+    return fail(res, 503, 'unavailable');
+  }
+  if (!Array.isArray(values) || values.length !== Object.keys(KEYS).length) {
+    return fail(res, 503, 'unavailable');
   }
   const [rawOverlay, bio, spotify, rawFeatures, mode] = values;
   const spotifyMode = resolveSpotifyMode(mode, spotify);
@@ -67,8 +70,8 @@ async function saveToRedis(update) {
     commands.push(['SET', KEYS.features, JSON.stringify(update.liveFeatures)]);
   }
   try {
-    await redis.pipeline(commands, { atomic: true });
-    return true;
+    const replies = await redis.pipeline(commands, { atomic: true });
+    return replies.length === commands.length && replies.every((reply) => reply === 'OK');
   } catch (_) {
     return false;
   }
@@ -76,7 +79,7 @@ async function saveToRedis(update) {
 
 async function commitToGitHub(links) {
   const token = process.env.GITHUB_TOKEN;
-  if (!token || !links) return false;
+  if (!token || !links) return 'skipped';
   const repo = process.env.GITHUB_REPO || DEFAULT_REPO;
   const url = `https://api.github.com/repos/${repo}/contents/data/links.json`;
   const headers = {
@@ -86,7 +89,7 @@ async function commitToGitHub(links) {
   };
   try {
     const current = await fetch(url, { headers, signal: AbortSignal.timeout(5000) });
-    if (!current.ok && current.status !== 404) return false;
+    if (!current.ok && current.status !== 404) return 'failed';
     const sha = current.ok ? (await current.json()).sha : undefined;
     const res = await fetch(url, {
       method: 'PUT',
@@ -98,9 +101,9 @@ async function commitToGitHub(links) {
         sha
       })
     });
-    return res.ok;
+    return res.ok ? 'saved' : 'failed';
   } catch (_) {
-    return false;
+    return 'failed';
   }
 }
 
@@ -132,12 +135,9 @@ async function write(req, res) {
     }
   }
 
-  const saved = {
-    redis: await saveToRedis(update.value),
-    github: await commitToGitHub(update.value.links)
-  };
-  if (!saved.redis && !saved.github) return fail(res, 503, 'unavailable');
-  return res.status(200).json({ ok: true, saved });
+  if (!await saveToRedis(update.value)) return fail(res, 503, 'unavailable');
+  const mirror = await commitToGitHub(update.value.links);
+  return res.status(200).json({ ok: true, saved: { redis: true, github: mirror === 'saved' }, mirror });
 }
 
 module.exports = async (req, res) => {

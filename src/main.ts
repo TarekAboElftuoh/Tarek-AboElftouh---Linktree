@@ -1,7 +1,7 @@
 import './styles/index.css';
 import defaultLinks from '../data/links.json';
 import { normalizeLinks, resolveSpotifyMode } from './lib/config';
-import { showToast } from './lib/dom';
+import { el, showToast } from './lib/dom';
 import { initPwa } from './lib/pwa';
 import type { ConfiguredLink, LinkItem, SpotifyMode, VaultData, VaultLiveFeatures } from './lib/types';
 import { linksMatch, readVaultCache, resolveLiveFeatures, writeVaultCache } from './lib/vault-cache';
@@ -41,6 +41,26 @@ let bioEdited = false;
 let spotifyEdited = false;
 let featuresEdited = false;
 let hasRendered = false;
+let draftLinks: readonly ConfiguredLink[] | undefined;
+
+function renderRoomShells(): void {
+  const counts = { message: 3, follow: 3, play: 2 };
+  for (const [group, count] of Object.entries(counts)) {
+    const list = wall?.querySelector(`.rooms[data-group="${group}"]`);
+    for (let i = 0; list && i < count; i += 1) {
+      const room = el('li', 'room');
+      const hollow = el('span', 'hollow');
+      for (const side of ['back', 'top', 'bottom', 'left', 'right']) {
+        hollow.append(el('span', `face face-${side}`));
+      }
+      const well = el('span', 'cut well');
+      well.append(hollow);
+      room.append(well);
+      room.setAttribute('aria-hidden', 'true');
+      list.append(room);
+    }
+  }
+}
 
 function renderHeaderMeta(): void {
   if (quoteEl) {
@@ -55,7 +75,7 @@ function renderHeaderMeta(): void {
 function rerender(): void {
   hasRendered = true;
   renderHeaderMeta();
-  grid?.render(state);
+  grid?.render({ ...state, links: draftLinks ?? state.links });
   liveLine.update(state.presence, state.liveFeatures);
 }
 
@@ -69,7 +89,7 @@ function syncVaultCache(): void {
 }
 
 function repaintPresence(): void {
-  grid?.updatePresence(state);
+  grid?.updatePresence({ ...state, links: draftLinks ?? state.links });
   liveLine.update(state.presence, state.liveFeatures);
 }
 
@@ -102,20 +122,23 @@ async function hydrate(timeoutMs: number): Promise<void> {
     const nextSpotify = resolveSpotifyMode(data.spotifyMode, data.spotifyEnabled);
     const nextFeatures = resolveLiveFeatures(data.liveFeatures, allFeaturesTrue());
 
-    writeVaultCache({
-      links: Array.isArray(data.links) ? nextLinks : null,
-      bioQuote: nextBio,
-      spotifyMode: nextSpotify,
-      liveFeatures: nextFeatures,
-    });
-
     const linksChanged = !linksEdited && !linksMatch(state.links, nextLinks);
     if (linksChanged) state.links = nextLinks;
     if (!bioEdited) state.bioQuote = nextBio;
     if (!spotifyEdited) state.spotifyMode = nextSpotify;
     if (!featuresEdited) state.liveFeatures = nextFeatures;
+    if (linksEdited || bioEdited || spotifyEdited || featuresEdited) {
+      syncVaultCache();
+    } else {
+      writeVaultCache({
+        links: Array.isArray(data.links) ? nextLinks : null,
+        bioQuote: nextBio,
+        spotifyMode: nextSpotify,
+        liveFeatures: nextFeatures,
+      });
+    }
 
-    if (!hasRendered || linksChanged) {
+    if (!hasRendered || (linksChanged && !draftLinks)) {
       rerender();
     } else {
       renderHeaderMeta();
@@ -131,9 +154,10 @@ async function hydrate(timeoutMs: number): Promise<void> {
 if (cachedVault) {
   rerender();
 } else {
+  renderRoomShells();
   repaintPresence();
 }
-void hydrate(cachedVault ? 8000 : 2500);
+void hydrate(cachedVault ? 8000 : 800);
 
 initPresence((presence) => {
   state.presence = presence;
@@ -169,7 +193,10 @@ initVault({
     syncVaultCache();
   },
   showToast,
-  rerender,
+  rerender: (draft) => {
+    draftLinks = draft;
+    rerender();
+  },
 });
 
 initPwa(() => !linksEdited && !bioEdited && !spotifyEdited && !featuresEdited

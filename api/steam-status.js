@@ -1,13 +1,10 @@
-// GET: Steam presence (push, cache, Web API, miniprofile, last good status, then profile XML).
-// POST: push from the local sync script, Authorization: Bearer STEAM_SYNC_TOKEN only.
-// Offline requires a confirmed Steam response.
-
 const auth = require('./_lib/auth');
 const rateLimit = require('./_lib/rate-limit');
 const redis = require('./_lib/redis');
 const { fail, methodNotAllowed, rateLimited } = require('./_lib/cors');
 const { readBody } = require('./_lib/validation');
 const { isNonSteam } = require('./_lib/steam-filter');
+const { within, keepAlive } = require('./_lib/steam-deadline');
 
 const STEAM_ID_64 = '76561198992776973';
 const STEAM_ACCOUNT_ID = '1032511245';
@@ -53,9 +50,9 @@ function result(status, game, details, source) {
   };
 }
 
-async function get(url, headers) {
+async function get(url, signal, headers) {
   const res = await fetch(url, {
-    signal: AbortSignal.timeout(3000),
+    signal,
     redirect: headers ? 'error' : 'follow',
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ta13-status)', ...headers }
   });
@@ -64,13 +61,13 @@ async function get(url, headers) {
 }
 
 // Each source throws when it cannot tell, so a real "offline" stays distinct.
-async function fromApi() {
+async function fromApi(signal) {
   const key = process.env.STEAM_API_KEY?.trim();
   if (!key) throw new Error('no_key');
   const res = await get(
     'https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/' +
       `?steamids=${STEAM_ID_64}`,
-    { 'x-webapi-key': key }
+    AbortSignal.any([signal, AbortSignal.timeout(850)]), { 'x-webapi-key': key }
   );
   const player = (await res.json())?.response?.players?.[0];
   if (!player || (player.steamid !== undefined && player.steamid !== STEAM_ID_64)) {
@@ -89,8 +86,8 @@ async function fromApi() {
   return result(status, null, null, 'api');
 }
 
-async function fromXml() {
-  const xml = await (await get(`https://steamcommunity.com/profiles/${STEAM_ID_64}?xml=1`)).text();
+async function fromXml(signal) {
+  const xml = await (await get(`https://steamcommunity.com/profiles/${STEAM_ID_64}?xml=1`, signal)).text();
   const tag = (name) => xml.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, 'i'))?.[1];
   const rawState = clean(tag('onlineState'))?.toLowerCase();
   const stateMessage = clean(tag('stateMessage'));
@@ -106,8 +103,8 @@ async function fromXml() {
   return result(state, current || message || null, null, 'xml');
 }
 
-async function fromMini() {
-  const html = await (await get(`https://steamcommunity.com/miniprofile/${STEAM_ACCOUNT_ID}`)).text();
+async function fromMini(signal) {
+  const html = await (await get(`https://steamcommunity.com/miniprofile/${STEAM_ACCOUNT_ID}`, signal)).text();
   const classes = new Set(Array.from(html.matchAll(/<[^>]+\sclass=(?:"([^"]*)"|'([^']*)')/gi))
     .flatMap((match) => (match[1] ?? match[2]).toLowerCase().split(/\s+/)));
   const field = (name) => html.match(new RegExp(
@@ -125,32 +122,34 @@ async function fromMini() {
   return result(status, field('miniprofile_game_?name'), field('rich_presence'), 'mini');
 }
 
-// Plain Errors carry our own short codes; for any other error only the name is safe to log.
 function warn(source, error) {
-  const reason = error?.name === 'Error' ? error.message : error?.name;
-  console.warn(`steam-status: ${source} failed (${reason || 'unknown'})`);
+  const reason = /^(?:http_\d{3}|no_player|unrecognized)$/.test(error?.message) ? error.message
+    : ['AbortError', 'TimeoutError'].includes(error?.name) ? error.name : 'unknown';
+  console.warn(`steam-status: ${source} failed (${reason})`);
   return null;
 }
 
-async function fetchUpstream(lastGood) {
-  const api = await fromApi().catch((error) => (error.message === 'no_key' ? null : warn('api', error)));
+async function fetchUpstream(lastGood, signal) {
+  const api = await fromApi(signal).catch((error) => (error.message === 'no_key' ? null : warn('api', error)));
   if (api) return api;
   let hidden = false;
   const [xml, mini] = await Promise.all([
-    fromXml().catch((error) => { hidden = error.message === 'private'; return null; }),
-    fromMini().catch((error) => warn('miniprofile', error))
+    fromXml(signal).catch((error) => { hidden = error.message === 'private'; return null; }),
+    fromMini(signal).catch((error) => warn('miniprofile', error))
   ]);
   // A private profile hides presence, so the miniprofile's "offline" proves nothing.
   if (mini) return hidden && mini.status === 'offline' ? null : mini;
   // The client drops old timestamps, so restate it here; Redis keeps the real one.
-  if (lastGood) return { ...lastGood, updatedAt: new Date().toISOString(), confirmedAt: lastGood.updatedAt };
+  if (lastGood) return restate(lastGood);
   // Steam caches the XML for up to an hour: too old to confirm "offline" or a running game.
   return xml?.status === 'online' || xml?.status === 'away' ? xml : null;
 }
 
+function restate(lastGood) {
+  return lastGood && { ...lastGood, updatedAt: new Date().toISOString(), confirmedAt: lastGood.updatedAt };
+}
+
 async function remember(payload) {
-  // A fallback is never stored, so it cannot extend its own life.
-  if (payload.confirmedAt) return;
   const value = JSON.stringify(payload);
   const writes = [redis.command('SET', CACHE_KEY, value, 'EX', '20')];
   if (CONFIRMED_SOURCES.includes(payload.source)) {
@@ -177,24 +176,26 @@ function readStored(value, sources, maxAge) {
 
 async function read(req, res) {
   res.setHeader('Vary', LIVE_HEADER);
-  const [push, cache, last] = await redis.mget(PUSH_KEY, CACHE_KEY, LAST_KEY)
-    .then((stored) => Array.isArray(stored) ? stored : [])
-    .catch(() => []);
+  const stored = await within(500, () => redis.mget(PUSH_KEY, CACHE_KEY, LAST_KEY));
+  const [push, cache, last] = Array.isArray(stored) ? stored : [];
   let payload = readStored(push, ['push'], 150_000) || readStored(cache, CACHE_SOURCES, 20_000);
+  const fetched = !payload;
   if (!payload) {
-    payload = await fetchUpstream(readStored(last, CONFIRMED_SOURCES, LAST_SECONDS * 1000));
+    const lastGood = readStored(last, CONFIRMED_SOURCES, LAST_SECONDS * 1000);
+    const upstream = await within(1800, (signal) => fetchUpstream(lastGood, signal));
+    payload = upstream === undefined ? restate(lastGood) : upstream;
     // Prefer a local update that arrived while Steam was answering.
-    const fresh = await redis.mget(PUSH_KEY)
-      .then((stored) => readStored(stored?.[0], ['push'], 150_000))
-      .catch(() => null);
+    const latest = await within(250, () => redis.mget(PUSH_KEY));
+    const fresh = readStored(latest?.[0], ['push'], 150_000);
     if (fresh) return res.status(200).json(fresh);
     if (!payload) return fail(res, 503, 'unavailable');
-    await remember(payload);
   }
   if (payload.source !== 'push' && req.headers[LIVE_HEADER.toLowerCase()] !== '1') {
     res.setHeader('Cache-Control', PUBLIC_CACHE);
   }
-  return res.status(200).json(payload);
+  const response = res.status(200).json(payload);
+  if (fetched && !payload.confirmedAt) keepAlive(remember(payload));
+  return response;
 }
 
 // No Origin check: the sync script is not a browser and authenticates by token.

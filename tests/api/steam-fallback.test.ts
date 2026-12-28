@@ -102,6 +102,39 @@ describe('Steam fallback', () => {
     expect(redis.command).not.toHaveBeenCalled();
   });
 
+  it('answers within the full budget when Redis and Steam hang', async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = new Promise<never>(() => {});
+      vi.mocked(redis.mget).mockReturnValue(hanging);
+      vi.stubGlobal('fetch', vi.fn(() => hanging));
+      const response = get();
+      await vi.advanceTimersByTimeAsync(2550);
+      expect(await response).toMatchObject({ status: 503 });
+      expect(redis.command).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hands cache writes to the runtime without waiting for Redis', async () => {
+    const cache = Promise.withResolvers<string>();
+    vi.mocked(redis.command).mockReturnValue(cache.promise);
+    const contextKey = Symbol.for('@vercel/request-context');
+    const waitUntil = vi.fn();
+    const previous = Object.getOwnPropertyDescriptor(globalThis, contextKey);
+    Object.defineProperty(globalThis, contextKey, { configurable: true, value: { get: () => ({ waitUntil }) } });
+    try {
+      upstream(xml('online'), () => new Response(onlineMini));
+      expect(await get()).toMatchObject({ status: 200 });
+      expect(waitUntil).toHaveBeenCalledExactlyOnceWith(expect.any(Promise));
+    } finally {
+      cache.resolve('OK');
+      if (previous) Object.defineProperty(globalThis, contextKey, previous);
+      else Reflect.deleteProperty(globalThis, contextKey);
+    }
+  });
+
   it('keeps the public fallback cache separate from uncached live polls', async () => {
     upstream(xml('online'), () => new Response(onlineMini));
     const regular = await get();

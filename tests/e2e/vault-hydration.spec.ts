@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import defaultLinks from '../../data/links.json';
 
-type Snapshot = { ids: string[]; fbHandle: string };
+type Snapshot = { ids: string[]; fbHandle: string; shells: boolean };
 
 const CUSTOM_LINKS = defaultLinks.map((link) => {
   if (link.id === 'card-facebook') {
@@ -58,7 +58,9 @@ test('eliminates default-to-Vault flash on cold visit and reload, with API failu
       if (!list || list.children.length === 0) return;
       const ids = Array.from(list.children).map((el) => el.id);
       const fbHandle = document.querySelector('#room-facebook .told')?.textContent ?? '';
-      seen.push({ ids, fbHandle });
+      const shells = list.querySelectorAll('.room[aria-hidden="true"] .well').length === 3
+        && !document.querySelector('.cluster[hidden], #wall a');
+      seen.push({ ids, fbHandle, shells });
     };
     const observer = new MutationObserver(record);
     document.addEventListener('DOMContentLoaded', () => {
@@ -76,8 +78,9 @@ test('eliminates default-to-Vault flash on cold visit and reload, with API failu
   const coldSnapshots = await page.evaluate(
     () => (window as unknown as { __followSnapshots: Snapshot[] }).__followSnapshots,
   );
-  expect(coldSnapshots.length).toBeGreaterThan(0);
-  for (const snap of coldSnapshots) {
+  expect(coldSnapshots[0]).toMatchObject({ shells: true, fbHandle: '' });
+  expect(coldSnapshots.length).toBeGreaterThan(1);
+  for (const snap of coldSnapshots.slice(1)) {
     expect(snap.ids[0]).toBe('room-facebook');
     expect(snap.fbHandle).toBe('@vault_fb_handle');
   }
@@ -102,10 +105,22 @@ test('eliminates default-to-Vault flash on cold visit and reload, with API failu
   expect(afterRelease).toBe(beforeRelease);
   expect(sameNode).toBe(true);
 
-  // 3. Cold fallback: when cache is empty and /api/vault-data fails, falls back cleanly to data/links.json.
+  // A Redis outage preserves a warm snapshot across reloads.
   holdVault = false;
-  vaultStatus = 500;
+  vaultStatus = 503;
+  const failed = page.waitForResponse((res) => res.url().endsWith('/api/vault-data') && res.status() === 503);
+  await page.reload();
+  await failed;
+  await expect(page.locator('#room-facebook .told')).toHaveText('@vault_fb_handle');
+  await expect(page.locator('#customBioQuote')).toHaveText('Saved Vault Bio');
+  expect(await page.evaluate(() => localStorage.getItem('ta13_vault_cache_v1'))).toContain('@vault_fb_handle');
+
+  // Without a snapshot, the same outage uses the bundled links without seeding the cache.
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.locator('#wall .room:not([data-fixed])')).toHaveCount(8);
+  await expect(page.locator('#room-facebook .told')).toHaveText(
+    defaultLinks.find((link) => link.id === 'card-facebook')!.subtitle,
+  );
+  expect(await page.evaluate(() => localStorage.getItem('ta13_vault_cache_v1'))).toBeNull();
 });

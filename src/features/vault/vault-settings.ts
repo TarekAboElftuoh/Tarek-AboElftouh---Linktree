@@ -22,7 +22,7 @@ export interface VaultSettingsDeps {
   onStartReorder: () => void;
   onExitReorder: () => Promise<void>;
   resetVisitors: () => Promise<'ok' | 'unauthorized' | 'error'>;
-  saveUpdate: (payload: Record<string, unknown>, rollback: () => void, okMsg: string) => Promise<void>;
+  saveUpdate: (payload: Record<string, unknown>, apply: () => void, okMsg: string) => Promise<void>;
 }
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -58,8 +58,8 @@ export function bindVaultSettings(deps: VaultSettingsDeps) {
     if (bioCount && bioInput) bioCount.textContent = `${bioInput.value.length} / 90`;
   };
 
-  const syncControls = () => {
-    if (bioInput) {
+  const syncControls = (syncBio = true) => {
+    if (bioInput && syncBio) {
       bioInput.value = deps.getBioQuote();
       syncBioCount();
     }
@@ -76,12 +76,9 @@ export function bindVaultSettings(deps: VaultSettingsDeps) {
 
   bioInput?.addEventListener('input', syncBioCount);
   byId('saveBioBtn')?.addEventListener('click', () => {
-    const prev = deps.getBioQuote();
     const next = (bioInput?.value || '').trim().slice(0, 90);
-    deps.setBioQuote(next);
-    deps.rerender();
     void deps.saveUpdate({ bioQuote: next }, () => {
-      deps.setBioQuote(prev);
+      deps.setBioQuote(next);
       syncControls();
       deps.rerender();
     }, 'Bio quote saved');
@@ -90,13 +87,9 @@ export function bindVaultSettings(deps: VaultSettingsDeps) {
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="spotifyMode"]')) {
     radio.addEventListener('change', () => {
       if (!radio.checked) return;
-      const prev = deps.getSpotifyMode();
       const next = radio.value as SpotifyMode;
-      deps.setSpotifyMode(next);
-      deps.rerender();
       void deps.saveUpdate({ spotifyMode: next }, () => {
-        deps.setSpotifyMode(prev);
-        syncControls();
+        deps.setSpotifyMode(next);
         deps.rerender();
       }, `Spotify mode: ${next}`);
     });
@@ -105,13 +98,9 @@ export function bindVaultSettings(deps: VaultSettingsDeps) {
   for (const [key, id] of FEATURE_SWITCHES) {
     const sw = byId<HTMLInputElement>(id);
     sw?.addEventListener('change', () => {
-      const prev = { ...deps.getLiveFeatures() };
-      const next = { ...prev, [key]: sw.checked };
-      deps.setLiveFeatures(next);
-      deps.rerender();
+      const next = { ...deps.getLiveFeatures(), [key]: sw.checked };
       void deps.saveUpdate({ liveFeatures: next }, () => {
-        deps.setLiveFeatures(prev);
-        syncControls();
+        deps.setLiveFeatures(next);
         deps.rerender();
       }, 'Live detail setting saved');
     });
@@ -130,28 +119,15 @@ export function bindVaultSettings(deps: VaultSettingsDeps) {
   });
 
   wireConfirm('resetDefaultsBtn', 'Restore defaults', 'Press again to restore', async () => {
-    const prev = {
-      links: deps.getLinks().map((l) => ({ ...l })),
-      bio: deps.getBioQuote(),
-      mode: deps.getSpotifyMode(),
-      feat: { ...deps.getLiveFeatures() },
-    };
     const freshLinks = normalizeLinks(defaultLinks as ConfiguredLink[]);
     const freshFeat = allFeaturesTrue();
-    deps.setLinks(freshLinks);
-    deps.setBioQuote('');
-    deps.setSpotifyMode('auto');
-    deps.setLiveFeatures(freshFeat);
-    syncControls();
-    deps.rerender();
-    deps.rebuildRows();
     await deps.saveUpdate(
       { links: serializeVaultLinks(freshLinks), bioQuote: '', spotifyMode: 'auto', liveFeatures: freshFeat },
       () => {
-        deps.setLinks(prev.links);
-        deps.setBioQuote(prev.bio);
-        deps.setSpotifyMode(prev.mode);
-        deps.setLiveFeatures(prev.feat);
+        deps.setLinks(freshLinks);
+        deps.setBioQuote('');
+        deps.setSpotifyMode('auto');
+        deps.setLiveFeatures(freshFeat);
         syncControls();
         deps.rerender();
         deps.rebuildRows();
@@ -160,9 +136,17 @@ export function bindVaultSettings(deps: VaultSettingsDeps) {
     );
   });
 
-  byId('vaultLogoutBtn')?.addEventListener('click', async () => {
+  const logout = byId<HTMLButtonElement>('vaultLogoutBtn');
+  logout?.addEventListener('click', async () => {
+    logout.disabled = true;
+    const loggedOut = await logoutVault();
+    logout.disabled = false;
+    if (!loggedOut) {
+      logout.focus();
+      deps.showToast('Could not log out of Vault. Try again.');
+      return;
+    }
     await deps.onExitReorder();
-    await logoutVault();
     if (visitorEl) visitorEl.textContent = '--';
     deps.close();
     deps.showToast('Logged out of Vault');

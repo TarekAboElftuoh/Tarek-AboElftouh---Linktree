@@ -1,7 +1,7 @@
-// Accessible Vault drawer: inert + hidden when closed, LTR/RTL, focus trap, and optimistic saves.
+// Accessible Vault drawer: inert + hidden when closed, LTR/RTL, focus trap, and serialized saves.
 
 import type { ConfiguredLink, SpotifyMode, VaultLiveFeatures } from '../../lib/types';
-import { serializeVaultLinks } from './index';
+import { serializeVaultLinks, type VaultWriteResult } from './index';
 import { openPinModal } from './pin-modal';
 import { renderVaultRows } from './vault-rows';
 import { bindVaultSettings } from './vault-settings';
@@ -19,7 +19,7 @@ export interface VaultDrawerDeps {
   rerender: () => void;
   onStartReorder: () => void;
   onExitReorder: () => Promise<void>;
-  postVault: (payload: Record<string, unknown>) => Promise<'ok' | 'unauthorized' | 'error'>;
+  postVault: (payload: Record<string, unknown>) => Promise<VaultWriteResult>;
   fetchVisitors: () => Promise<number | 'unauthorized' | 'error'>;
   resetVisitors: () => Promise<'ok' | 'unauthorized' | 'error'>;
 }
@@ -45,6 +45,14 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
   let openAc: AbortController | null = null;
   let rowsAc: AbortController | null = null;
   let hideTimer: number | undefined;
+  let stopHideListener: (() => void) | undefined;
+  let writes = Promise.resolve();
+
+  const serialize = <T>(write: () => Promise<T>): Promise<T> => {
+    const result = writes.then(write);
+    writes = result.then(() => {}, () => {});
+    return result;
+  };
 
   const setBackgroundInert = (value: boolean) => {
     const lintel = document.querySelector<HTMLElement>('.lintel');
@@ -53,20 +61,31 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
     if (wall) wall.inert = value;
   };
 
-  const saveUpdate = async (payload: Record<string, unknown>, rollback: () => void, okMsg: string) => {
-    const status = await deps.postVault(payload);
-    if (status === 'unauthorized') {
-      rollback();
-      close();
-      deps.showToast('Session expired. Unlock Vault again.');
-      return;
-    }
-    if (status === 'error') {
-      rollback();
-      deps.showToast('Save failed — changes reverted');
-      return;
-    }
-    deps.showToast(okMsg);
+  const showSaved = (status: VaultWriteResult, message: string) => {
+    deps.showToast(status === 'mirror-failed' ? `${message}. GitHub mirror failed.` : message);
+  };
+
+  const saveUpdate = (payload: Record<string, unknown>, apply: () => void, okMsg: string) => {
+    const focus = document.activeElement as HTMLElement | null;
+    if (drawer) drawer.inert = true;
+    return serialize(async () => {
+      const status = await deps.postVault(payload);
+      if (drawer && openState) {
+        drawer.inert = false;
+        if (focus?.isConnected && drawer.contains(focus)) focus.focus({ preventScroll: true });
+      }
+      if (status === 'unauthorized') {
+        close();
+        deps.showToast('Session expired. Unlock Vault again.');
+      } else if (status === 'error') {
+        settings.syncControls(false);
+        rebuildRows();
+        deps.showToast('Save failed. Try again.');
+      } else {
+        apply();
+        showSaved(status, okMsg);
+      }
+    });
   };
 
   const rebuildRows = () => {
@@ -77,12 +96,9 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
     }
     renderVaultRows(listEl, {
       getLinks: deps.getLinks,
-      commitLinks: (next, prev, msg) => {
-        deps.setLinks(next);
-        deps.rerender();
-        rebuildRows();
+      commitLinks: (next, _prev, msg) => {
         void saveUpdate({ links: serializeVaultLinks(next) }, () => {
-          deps.setLinks(prev);
+          deps.setLinks(next);
           deps.rerender();
           rebuildRows();
         }, msg);
@@ -91,7 +107,7 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
   };
 
   const close = () => {
-    if (!drawer || !openState) return;
+    if (!drawer || !openState || drawer.inert) return;
     openState = false;
     openAc?.abort();
     openAc = null;
@@ -104,8 +120,16 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
     drawer.classList.remove('vault-open');
     drawer.inert = true;
     window.clearTimeout(hideTimer);
-    const finishHide = () => { if (!openState) drawer.hidden = true; };
-    drawer.addEventListener('transitionend', finishHide, { once: true });
+    const finishHide = () => {
+      window.clearTimeout(hideTimer);
+      stopHideListener?.();
+      if (!openState) drawer.hidden = true;
+    };
+    const onTransitionEnd = (event: Event) => {
+      if (event.target === drawer) finishHide();
+    };
+    drawer.addEventListener('transitionend', onTransitionEnd);
+    stopHideListener = () => drawer.removeEventListener('transitionend', onTransitionEnd);
     hideTimer = window.setTimeout(finishHide, 300);
   };
 
@@ -115,6 +139,7 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
   const open = async (trigger?: HTMLElement | null) => {
     if (!drawer) return;
     window.clearTimeout(hideTimer);
+    stopHideListener?.();
     lastTrigger = trigger ?? (document.activeElement as HTMLElement | null);
     settings.syncControls();
     rebuildRows();
@@ -158,7 +183,7 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
     open,
     close,
     isOpen: () => openState,
-    commitLinks: async (links) => {
+    commitLinks: (links) => serialize(async () => {
       const payload = { links: serializeVaultLinks(links) };
       let status = await deps.postVault(payload);
       if (status === 'unauthorized' && await openPinModal(byId('hudDoneBtn'))) {
@@ -166,8 +191,8 @@ export function createVaultDrawer(deps: VaultDrawerDeps): VaultDrawerController 
       }
       if (status === 'unauthorized') return 'Session expired. Select Save to unlock Vault.';
       if (status === 'error') return 'Save failed. Select Save to try again.';
-      deps.showToast('Changes saved');
+      showSaved(status, 'Changes saved');
       return null;
-    },
+    }),
   };
 }
