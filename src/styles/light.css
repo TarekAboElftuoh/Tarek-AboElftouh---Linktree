@@ -28,7 +28,7 @@
   }
   [data-level="3"] { --ink-2: var(--text); --carve: #a6ebdf; --carve-deep: #6fcabb; --lip: #e6fffb; --cut-edge: #00231e; }
   [data-level="2"] { --ink-2: var(--text); --carve: #8fd0c6; --carve-deep: #72c4b6; --lip: #c4efe8; --cut-edge: #001f1b; }
-  [data-level="1"] { --ink-2: #bdd0cd; --carve: #6fa39b; --carve-deep: #37665f; --lip: #a5cfc8; --cut-edge: #010b0a; }
+  [data-level="1"] { --ink-2: #bdd0cd; --carve: #6fa39b; --carve-deep: #629d93; --lip: #a5cfc8; --cut-edge: #010b0a; }
 
   /* A lamp comes up quicker than it dies away. The visitor's own lamp stays instant. */
   .room {
