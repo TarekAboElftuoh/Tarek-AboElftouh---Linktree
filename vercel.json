@@ -14,11 +14,11 @@
   "rewrites": [
     {
       "source": "/Lintel",
-      "destination": "https://lintel-web.pages.dev/"
+      "destination": "https://lintel-web-2cy.pages.dev/"
     },
     {
       "source": "/Lintel/:path*",
-      "destination": "https://lintel-web.pages.dev/:path*"
+      "destination": "https://lintel-web-2cy.pages.dev/:path*"
     }
   ],
   "headers": [
