@@ -1,4 +1,26 @@
 {
+  "redirects": [
+    {
+      "source": "/lintel",
+      "destination": "/Lintel",
+      "statusCode": 308
+    },
+    {
+      "source": "/lintel/:path*",
+      "destination": "/Lintel/:path*",
+      "statusCode": 308
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/Lintel",
+      "destination": "https://lintel-web.pages.dev/"
+    },
+    {
+      "source": "/Lintel/:path*",
+      "destination": "https://lintel-web.pages.dev/:path*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -26,6 +48,19 @@
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    },
+    {
+      "source": "/Lintel(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' wss://signal.ta13.online https://signal.ta13.online; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=()"
         }
       ]
     },
